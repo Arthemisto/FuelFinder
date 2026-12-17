@@ -20,6 +20,28 @@ The interface includes Geoapify and OpenStreetMap attribution and handles empty
 results, provider errors, and location timeouts. Requests are sent only after
 an explicit action, not on each keystroke.
 
+## URL navigation
+
+Sections use `/search`, `/results`, `/map`, `/analytics` and `/stations`.
+The root `/` also opens Search. Navigation uses real links plus the browser
+History API; Back/Forward, direct links and opening a section in a new tab work.
+Each section updates the document title.
+
+A submitted search is encoded as `lat`, `lon`, `radius`, `fuel`, `location` query
+parameters. Map selection also uses `station`. Reloading results/map repeats
+the corresponding API query. Back from Results restores the submitted Search
+form. Explicit URL choices take precedence over account defaults; loading a
+link does not overwrite saved preferences. Changing a choice still autosaves
+for signed-in users.
+
+Coordinates and the address label are visible in search links; copy/share them
+only when intended. They are not stored in localStorage. Invalid search values
+show an error; unknown paths show a client-side not-found screen. This SPA
+fallback does not return an HTTP 404. Vite dev and the existing Nginx
+`try_files ... /index.html` support direct route loads.
+
+Run URL validation tests with `npm.cmd test` (Node 24, no extra test packages).
+
 ## Local Development
 
 Signed-in users' fuel type and radius load from the backend when Search opens

@@ -8,14 +8,16 @@ import { PageContainer } from './PageContainer'
 import { StatusPanel } from './StatusPanel'
 
 type AppLayoutProps = {
-  activePage: PageName
+  activePage: PageName | null
   onPageChange: (page: PageName) => void
+  pageHref: (page: PageName) => string
   children: ReactNode
 }
 
 export function AppLayout({
   activePage,
   onPageChange,
+  pageHref,
   children,
 }: AppLayoutProps) {
   return (
@@ -26,7 +28,7 @@ export function AppLayout({
         <StatusPanel />
       </div>
 
-      <Navigation activePage={activePage} onPageChange={onPageChange} />
+      <Navigation activePage={activePage} onPageChange={onPageChange} pageHref={pageHref} />
 
       <PageContainer>{children}</PageContainer>
     </div>

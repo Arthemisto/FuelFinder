@@ -183,6 +183,7 @@
 }
 
 .nav-button {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -205,6 +206,11 @@
 .nav-button:hover {
   transform: translateY(-1px);
   box-shadow: 0 5px 0 rgba(43, 29, 19, 0.3);
+}
+
+.nav-button:focus-visible {
+  outline: 3px solid var(--panel);
+  outline-offset: 3px;
 }
 
 .nav-button:active {

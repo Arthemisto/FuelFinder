@@ -10,8 +10,9 @@ import {
 import type { PageName } from '../../types/page'
 
 type NavigationProps = {
-  activePage: PageName
+  activePage: PageName | null
   onPageChange: (page: PageName) => void
+  pageHref: (page: PageName) => string
 }
 
 const navigationItems: { page: PageName; label: string; Icon: LucideIcon }[] = [
@@ -22,22 +23,26 @@ const navigationItems: { page: PageName; label: string; Icon: LucideIcon }[] = [
   { page: 'stations', label: 'All Stations', Icon: Fuel },
 ]
 
-export function Navigation({ activePage, onPageChange }: NavigationProps) {
+export function Navigation({ activePage, onPageChange, pageHref }: NavigationProps) {
   return (
     <nav className="navigation">
       {navigationItems.map(({ page, label, Icon }) => (
-        <button
+        <a
           key={page}
-          type="button"
+          href={pageHref(page)}
           className={
             activePage === page ? 'nav-button nav-button-active' : 'nav-button'
           }
-          onClick={() => onPageChange(page)}
-          aria-pressed={activePage === page}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            onPageChange(page)
+          }}
+          aria-current={activePage === page ? 'page' : undefined}
         >
           <Icon aria-hidden="true" size={24} strokeWidth={2.5} />
           <span>{label}</span>
-        </button>
+        </a>
       ))}
     </nav>
   )

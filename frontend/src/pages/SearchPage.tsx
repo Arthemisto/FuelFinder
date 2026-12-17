@@ -6,6 +6,7 @@ import type { FuelType } from '../types/station'
 
 type SearchPageProps = {
   onSearch: (request: SearchRequest) => void
+  initialSearch?: SearchRequest | null
 }
 
 const defaultLocationLabel = 'Riga, Latvia'
@@ -24,15 +25,18 @@ const fallbackFuelTypeOptions: { value: FuelType; label: string }[] = [
   { value: 'electric', label: 'Electric' },
 ]
 
-export function SearchPage({ onSearch }: SearchPageProps) {
-  const [location, setLocation] = useState(defaultLocationLabel)
-  const [radiusKm, setRadiusKm] = useState(5)
-  const [fuelType, setFuelType] = useState<FuelType>('diesel')
+export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
+  const [location, setLocation] = useState(initialSearch?.location ?? defaultLocationLabel)
+  const [radiusKm, setRadiusKm] = useState(initialSearch?.radiusKm ?? 5)
+  const [fuelType, setFuelType] = useState<FuelType>(initialSearch?.fuelType ?? 'diesel')
   const [fuelTypeOptions, setFuelTypeOptions] = useState(
     fallbackFuelTypeOptions,
   )
-  const [coordinates, setCoordinates] = useState<typeof defaultCoordinates | null>(defaultCoordinates)
-  const [locationStatus, setLocationStatus] = useState(defaultLocationStatus)
+  const [coordinates, setCoordinates] = useState<typeof defaultCoordinates | null>(
+    initialSearch?.latitude !== undefined && initialSearch.longitude !== undefined
+      ? { latitude: initialSearch.latitude, longitude: initialSearch.longitude } : defaultCoordinates,
+  )
+  const [locationStatus, setLocationStatus] = useState(initialSearch ? 'Search center restored from this link.' : defaultLocationStatus)
   const [addressResults, setAddressResults] = useState<GeocodingResult[]>([])
   const [isLocating, setIsLocating] = useState(false)
   const [locationError, setLocationError] = useState<string | null>(null)
@@ -48,10 +52,14 @@ export function SearchPage({ onSearch }: SearchPageProps) {
       .then((preferences) => {
         if (!active) return
         if (preferences) {
-          setFuelType(preferences.fuel_type)
-          setRadiusKm(preferences.radius_km)
+          if (!initialSearch) {
+            setFuelType(preferences.fuel_type)
+            setRadiusKm(preferences.radius_km)
+          }
           setCanSavePreferences(true)
-          setPreferencesStatus('Fuel and radius are saved automatically to your account.')
+          setPreferencesStatus(initialSearch
+            ? 'Choices restored from this link. Changes will be saved to your account.'
+            : 'Fuel and radius are saved automatically to your account.')
         } else {
           setPreferencesStatus('Sign in to remember your fuel and radius across visits.')
         }
@@ -61,7 +69,7 @@ export function SearchPage({ onSearch }: SearchPageProps) {
       })
       .finally(() => { if (active) setPreferencesLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [initialSearch])
 
   const saveChoices = async (fuel: FuelType, radius: number) => {
     if (!canSavePreferences || isSavingPreferences) return

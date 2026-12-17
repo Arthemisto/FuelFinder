@@ -6,6 +6,10 @@ The account preferences change was verified with 12 passing tests: seven auth
 and preference tests, two distance tests, and three forecast tests. Frontend
 production build and ESLint also passed. This is not a full-suite result.
 
+The URL navigation change additionally passed seven frontend routing tests,
+production build and ESLint. Backend code was unchanged in that step, so the
+12-test backend result above refers to the previous account-preferences check.
+
 From `backend/` (install requirements and configure local .env first):
 
 ```powershell
@@ -35,9 +39,16 @@ Authlib and requires a separate real-login smoke check.
 From `frontend/`:
 
 ```powershell
+npm.cmd test
 npm.cmd run build
 npm.cmd run lint
 ```
+
+`npm.cmd test` uses Node 24's built-in test runner. Seven tests cover section
+paths, Unicode query round-trips, zero/boundary coordinates, invalid/incomplete/
+duplicate search parameters, map selection, invalid station IDs, and OAuth error
+queries. These test URL serialization/validation; history navigation is checked
+separately in the browser.
 
 Build checks TypeScript and creates the production bundle. Lint checks code
 rules. Neither command replaces browser interaction tests.
@@ -58,6 +69,9 @@ dependency; resolve that before claiming a successful full-suite run.
 - Google: sign in, reload and verify the session, sign out, reload and verify guest mode.
 - Preferences: sign in, change fuel/radius, wait for the saved message, reload;
   sign out and back in, then verify the same choices. Guest search still works.
+- Navigation (verified): submit search, reload Results, open station map and
+  reload, use Back twice to restore Search, then Forward to Results. Direct
+  Analytics/Stations routes and invalid-search error screen were also checked.
 
 Pytest runs assertions automatically when invoked. There is currently no GitHub
 Actions workflow: tests do not automatically run on push. Browser smoke checks
