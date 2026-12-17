@@ -16,6 +16,9 @@ from app.routes.auth_routes import router as auth_router
 from app.database import engine
 from app.models.user_model import User, UserSession, UserPreferences
 from app.routes.preference_routes import router as preference_router
+from app.security import RateLimitMiddleware, configure_safe_logging
+
+configure_safe_logging()
 
 
 @asynccontextmanager
@@ -42,6 +45,11 @@ if settings.session_secret:
         https_only=settings.secure_cookies,
         path="/api/auth",
     )
+
+app.add_middleware(RateLimitMiddleware, api_limit=settings.api_rate_limit,
+                   geocoding_limit=settings.geocoding_rate_limit,
+                   geocoding_global_limit=settings.geocoding_global_limit,
+                   auth_limit=settings.auth_rate_limit)
 
 app.add_middleware(
     CORSMiddleware,

@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     )
     frontend_url: str = Field(default="http://127.0.0.1:5173", validation_alias="FRONTEND_URL")
     session_secret: str = Field(default="", validation_alias="SESSION_SECRET")
+    api_rate_limit: int = Field(default=180, ge=1, le=10000, validation_alias="API_RATE_LIMIT_PER_MINUTE")
+    geocoding_rate_limit: int = Field(default=10, ge=1, le=1000, validation_alias="GEOCODING_RATE_LIMIT_PER_MINUTE")
+    geocoding_global_limit: int = Field(default=30, ge=1, le=10000, validation_alias="GEOCODING_GLOBAL_RATE_LIMIT_PER_MINUTE")
+    auth_rate_limit: int = Field(default=10, ge=1, le=1000, validation_alias="AUTH_RATE_LIMIT_PER_MINUTE")
 
     @property
     def secure_cookies(self) -> bool:

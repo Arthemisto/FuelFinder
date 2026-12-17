@@ -3,13 +3,26 @@ map $args $query_robots {
     default "noindex, follow";
 }
 
+# Do not log query strings (OAuth codes, addresses) or Referer/cookie headers.
+log_format safe_access '$remote_addr - $request_method $uri $server_protocol $status $body_bytes_sent';
+
 server {
     listen 80;
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
+    server_tokens off;
+    access_log /var/log/nginx/access.log safe_access;
+    # Error entries may include the original request URI; suppress per-request
+    # error details here. Upstream failures remain visible as safe access status.
+    error_log /var/log/nginx/error.log crit;
     add_header X-Robots-Tag $query_robots always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(self), camera=(), microphone=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://accounts.google.com" always;
     error_page 404 /404.html;
 
     location = / {

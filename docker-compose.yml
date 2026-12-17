@@ -5,6 +5,9 @@ services:
     image: fuelfinder-backend
     container_name: fuelfinder-backend
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     env_file:
       - .env.compose
     ports:
