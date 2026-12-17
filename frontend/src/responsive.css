@@ -701,25 +701,101 @@
   }
 
   .result-mode-buttons {
-    gap: 6px;
-    margin-top: 8px;
+    gap: 5px;
+    margin-top: 2px;
   }
 
   .result-mode-button {
     flex: 1;
-    padding: 8px;
+    min-width: 0;
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 11px;
+    border-radius: 9px;
+  }
+
+  .results-page {
+    gap: 8px;
+  }
+
+  .search-summary {
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .search-summary span {
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .search-summary span:first-child {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .results-list {
+    gap: 7px;
+    margin-top: 2px;
+  }
+
+  .station-card {
+    padding: 9px 10px;
+    gap: 4px;
+    border-radius: 11px;
+  }
+
+  .station-card-header {
+    gap: 6px;
+  }
+
+  .station-card h3 {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .station-card .station-rank {
+    flex-shrink: 0;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .station-card p {
     font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .station-card > span {
+    font-size: 11px;
+    line-height: 1.2;
   }
 
   .station-card-actions {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 2px;
   }
 
   .station-card-actions .primary-action,
   .station-card-actions .secondary-action {
-    padding: 8px;
-    min-height: 44px;
-    font-size: 13px;
+    padding: 5px 6px;
+    min-height: 30px;
+    border-radius: 9px;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .station-card-actions button span {
+    font-size: 11px;
+  }
+
+  .station-card-actions svg {
+    width: 14px;
+    height: 14px;
   }
 
   .brand-filter,
@@ -1008,7 +1084,4 @@
     font-size: 11px;
   }
 
-  .station-card-actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

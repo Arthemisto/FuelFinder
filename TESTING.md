@@ -78,6 +78,12 @@ dependency; resolve that before claiming a successful full-suite run.
 
 ## Manual browser checks
 
+Results density follow-up: at 390x844 with collapsed account/status, the summary,
+sorting and three 131 px result cards fit in the work panel without overflow.
+At 320x568 there was no horizontal overflow and Map/Directions remained side
+by side. Nearest sorting and the selected station's map URL were checked.
+Production build and ESLint passed.
+
 Density follow-up: at 390x844, analytics view buttons measured 32 px, period
 buttons 28 px, and the complete history card about 355 px; the work panel had
 no vertical overflow. Phone station entries measured about 102 px. Both screens
