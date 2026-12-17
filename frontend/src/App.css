@@ -448,6 +448,15 @@
 
 /* Shared actions */
 
+.preferences-status {
+  display: grid;
+  gap: 8px;
+}
+
+.preferences-status button {
+  justify-self: start;
+}
+
 .address-search-controls {
   display: flex;
   flex-wrap: wrap;

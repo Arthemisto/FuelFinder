@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import secrets
+from urllib.parse import urlsplit
 
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -12,6 +13,13 @@ from app.models.user_model import User, UserSession
 
 COOKIE_NAME = "fuelfinder_session"
 SESSION_SECONDS = 7 * 24 * 60 * 60
+
+
+def require_trusted_origin(request: Request) -> None:
+    frontend = urlsplit(settings.frontend_url)
+    expected_origin = f"{frontend.scheme}://{frontend.netloc}"
+    if request.headers.get("origin") != expected_origin:
+        raise HTTPException(403, "Untrusted request origin.")
 
 
 def utc_now() -> datetime:

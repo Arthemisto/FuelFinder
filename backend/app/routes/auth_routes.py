@@ -1,5 +1,3 @@
-from urllib.parse import urlsplit
-
 import httpx
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.starlette_client import OAuth
@@ -13,6 +11,7 @@ from app.database import get_db
 from app.schemas.auth_schema import AuthResponse, UserResponse
 from app.services.auth_service import (
     COOKIE_NAME, create_session, end_session, find_or_create_user, get_session_user,
+    require_trusted_origin,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -67,11 +66,7 @@ def current_user(request: Request, response: Response, db: Session = Depends(get
 @router.post("/logout", status_code=204)
 def logout(request: Request, db: Session = Depends(get_db)):
     # A hostile website must not be able to end a user's session.
-    origin = request.headers.get("origin")
-    frontend = urlsplit(settings.frontend_url)
-    expected_origin = f"{frontend.scheme}://{frontend.netloc}"
-    if origin != expected_origin:
-        raise HTTPException(403, "Untrusted request origin.")
+    require_trusted_origin(request)
     end_session(db, request)
     if "session" in request.scope:
         request.session.clear()

@@ -21,3 +21,11 @@ class UserSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("app_users.id"), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+
+
+class UserPreferences(Base):
+    __tablename__ = "user_preferences"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_users.id"), primary_key=True)
+    fuel_type: Mapped[str] = mapped_column(String(40), nullable=False, default="diesel")
+    radius_km: Mapped[int] = mapped_column(Integer, nullable=False, default=5)

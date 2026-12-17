@@ -143,6 +143,29 @@ const API_BASE_URL =
 
 export type AuthUser = { name: string; email: string }
 
+export type UserPreferences = {
+  fuel_type: import('../types/station').FuelType
+  radius_km: number
+}
+
+export async function getPreferences(): Promise<UserPreferences | null> {
+  const response = await fetch(`${API_BASE_URL}/api/account/preferences`, { credentials: 'include' })
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error('Unable to load account preferences.')
+  return response.json() as Promise<UserPreferences>
+}
+
+export async function savePreferences(choices: UserPreferences): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/account/preferences`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(choices),
+  })
+  if (response.status === 401) throw new Error('Session expired. Sign in again to save preferences.')
+  if (!response.ok) throw new Error('Preferences were not saved. Please try again.')
+}
+
 export const googleLoginUrl = `${API_BASE_URL}/api/auth/google/login`
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

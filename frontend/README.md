@@ -22,6 +22,12 @@ an explicit action, not on each keystroke.
 
 ## Local Development
 
+Signed-in users' fuel type and radius load from the backend when Search opens
+and save automatically on change. Controls briefly disable while saving to
+avoid overlapping writes. Failed saves show a retry action; guest search still
+works without storing account preferences. Logout clears account UI state;
+preferences in the DB are restored on the next login.
+
 Install dependencies:
 
 ```powershell

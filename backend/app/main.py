@@ -14,13 +14,15 @@ from app.routes.status_routes import router as status_router
 from app.routes.geocoding_routes import router as geocoding_router
 from app.routes.auth_routes import router as auth_router
 from app.database import engine
-from app.models.user_model import User, UserSession
+from app.models.user_model import User, UserSession, UserPreferences
+from app.routes.preference_routes import router as preference_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     User.__table__.create(bind=engine, checkfirst=True)
     UserSession.__table__.create(bind=engine, checkfirst=True)
+    UserPreferences.__table__.create(bind=engine, checkfirst=True)
     yield
 
 app = FastAPI(
@@ -57,3 +59,4 @@ app.include_router(search_router)
 app.include_router(analytics_router)
 app.include_router(geocoding_router)
 app.include_router(auth_router)
+app.include_router(preference_router)

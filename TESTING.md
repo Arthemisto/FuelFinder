@@ -1,0 +1,64 @@
+# FuelFinder automated checks
+
+## Latest verified scope
+
+The account preferences change was verified with 12 passing tests: seven auth
+and preference tests, two distance tests, and three forecast tests. Frontend
+production build and ESLint also passed. This is not a full-suite result.
+
+From `backend/` (install requirements and configure local .env first):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_auth_sessions.py tests/test_distance_algorithm.py tests/test_forecast_algorithm.py -q
+```
+
+Auth tests use isolated in-memory SQLite and mocked Google responses. They do
+not call Google or modify the application database. OAuth callback tests require
+SESSION_SECRET to be configured before starting pytest; otherwise they skip.
+They verify application behavior; real Google token validation is delegated to
+Authlib and requires a separate real-login smoke check.
+
+| Area | Automated checks |
+| --- | --- |
+| Sessions | Login creates a hashed server-side token; account is accessible only with a valid session; another client remains a guest |
+| Logout | Hostile Origin rejected; valid logout invalidates the session even if its old cookie is replayed |
+| Expiry | Expired and fabricated session cookies do not authenticate |
+| OAuth | Callback with missing/forged state creates no account; unverified Google identity rejected |
+| Preferences | Defaults returned for a new user; fuel and radius persist across clients and new sessions; logout preserves choices |
+| Isolation | One account cannot read another account's choices |
+| Validation | Invalid fuel/radius and an injected user_id rejected; requests without a session or trusted Origin rejected |
+| Distance | Same-point distance is zero; Riga–Jelgava distance checked |
+| Forecast | Empty history, one-point history, and extrapolation checked |
+
+## Frontend checks
+
+From `frontend/`:
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
+```
+
+Build checks TypeScript and creates the production bundle. Lint checks code
+rules. Neither command replaces browser interaction tests.
+
+## Existing API suite
+
+`backend/tests/test_api_endpoints.py` contains 21 additional integration tests
+for health, status, fuel types, station lists/details/filters, search and analytics.
+These use the configured application database and expect seeded demo data.
+They are not part of the 12-test isolated run above. The installed Starlette
+TestClient currently requires `httpx2`, which is not an explicit project
+dependency; resolve that before claiming a successful full-suite run.
+
+## Manual browser checks
+
+- Address search: enter an address, choose a match, find stations; verify empty
+  results and clearing stale coordinates after editing.
+- Google: sign in, reload and verify the session, sign out, reload and verify guest mode.
+- Preferences: sign in, change fuel/radius, wait for the saved message, reload;
+  sign out and back in, then verify the same choices. Guest search still works.
+
+Pytest runs assertions automatically when invoked. There is currently no GitHub
+Actions workflow: tests do not automatically run on push. Browser smoke checks
+are manual and should be reported separately from automated tests.

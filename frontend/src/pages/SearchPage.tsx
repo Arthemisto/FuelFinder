@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { getFuelTypes, searchAddresses, type GeocodingResult } from '../api/fuelFinderApi'
+import { getFuelTypes, getPreferences, savePreferences, searchAddresses, type GeocodingResult } from '../api/fuelFinderApi'
 import type { SearchRequest } from '../types/search'
 import type { FuelType } from '../types/station'
 
@@ -36,6 +36,48 @@ export function SearchPage({ onSearch }: SearchPageProps) {
   const [addressResults, setAddressResults] = useState<GeocodingResult[]>([])
   const [isLocating, setIsLocating] = useState(false)
   const [locationError, setLocationError] = useState<string | null>(null)
+  const [preferencesLoading, setPreferencesLoading] = useState(true)
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false)
+  const [canSavePreferences, setCanSavePreferences] = useState(false)
+  const [preferencesStatus, setPreferencesStatus] = useState('Loading account preferences...')
+  const [preferencesError, setPreferencesError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getPreferences()
+      .then((preferences) => {
+        if (!active) return
+        if (preferences) {
+          setFuelType(preferences.fuel_type)
+          setRadiusKm(preferences.radius_km)
+          setCanSavePreferences(true)
+          setPreferencesStatus('Fuel and radius are saved automatically to your account.')
+        } else {
+          setPreferencesStatus('Sign in to remember your fuel and radius across visits.')
+        }
+      })
+      .catch(() => {
+        if (active) setPreferencesStatus('Account preferences are unavailable. You can still search.')
+      })
+      .finally(() => { if (active) setPreferencesLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const saveChoices = async (fuel: FuelType, radius: number) => {
+    if (!canSavePreferences || isSavingPreferences) return
+    setIsSavingPreferences(true)
+    setPreferencesError(null)
+    setPreferencesStatus('Saving preferences...')
+    try {
+      await savePreferences({ fuel_type: fuel, radius_km: radius })
+      setPreferencesStatus('Preferences saved to your account.')
+    } catch (reason) {
+      setPreferencesStatus('Your current choices can still be used for this search.')
+      setPreferencesError(reason instanceof Error ? reason.message : 'Preferences were not saved.')
+    } finally {
+      setIsSavingPreferences(false)
+    }
+  }
 
   useEffect(() => {
     const loadFuelTypes = async () => {
@@ -57,7 +99,7 @@ export function SearchPage({ onSearch }: SearchPageProps) {
   }, [])
 
   const handleSearch = () => {
-    if (!coordinates || isLocating) return
+    if (!coordinates || isLocating || preferencesLoading || isSavingPreferences) return
     onSearch({
       location,
       radiusKm,
@@ -193,7 +235,12 @@ export function SearchPage({ onSearch }: SearchPageProps) {
           Radius
           <select
             value={radiusKm}
-            onChange={(event) => setRadiusKm(Number(event.target.value))}
+            disabled={preferencesLoading || isSavingPreferences}
+            onChange={(event) => {
+              const radius = Number(event.target.value)
+              setRadiusKm(radius)
+              void saveChoices(fuelType, radius)
+            }}
           >
             <option value="5">5 km</option>
             <option value="10">10 km</option>
@@ -207,7 +254,12 @@ export function SearchPage({ onSearch }: SearchPageProps) {
           Fuel type
           <select
             value={fuelType}
-            onChange={(event) => setFuelType(event.target.value as FuelType)}
+            disabled={preferencesLoading || isSavingPreferences}
+            onChange={(event) => {
+              const fuel = event.target.value as FuelType
+              setFuelType(fuel)
+              void saveChoices(fuel, radiusKm)
+            }}
           >
             {fuelTypeOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -217,11 +269,20 @@ export function SearchPage({ onSearch }: SearchPageProps) {
           </select>
         </label>
 
+        <div className="preferences-status search-form-wide">
+          <p role="status">{preferencesStatus}</p>
+          {preferencesError && (
+            <>
+              <p className="location-error" role="alert">{preferencesError}</p>
+              <button type="button" className="secondary-action" disabled={isSavingPreferences} onClick={() => void saveChoices(fuelType, radiusKm)}>Retry saving</button>
+            </>
+          )}
+        </div>
         <p id="location-status" className="location-status" role="status">{locationStatus}</p>
         {locationError && <p className="location-error search-form-wide" role="alert">{locationError}</p>}
 
         <div className="search-actions">
-          <button type="submit" className="primary-action" disabled={!coordinates || isLocating}>
+          <button type="submit" className="primary-action" disabled={!coordinates || isLocating || preferencesLoading || isSavingPreferences}>
             Find stations
           </button>
 

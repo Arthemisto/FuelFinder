@@ -1,5 +1,8 @@
 # FuelFinder Backend Runbook
 
+For the verified test scope, scenarios, commands and known limitations see
+[TESTING.md](../TESTING.md).
+
 ## Google sign-in and sessions
 
 Install requirements, then configure the following in the untracked `backend/.env`:
@@ -31,8 +34,15 @@ rejected and cleaned up on subsequent successful logins.
 For Docker, put these settings in `.env.compose`. For HTTPS deployment set both
 URLs to the public HTTPS domain and register that callback in Google Console;
 Secure cookies are enabled when FRONTEND_URL uses HTTPS. Keep SESSION_SECRET
-stable across backend instances and restarts. Account preferences are not yet
-implemented.
+stable across backend instances and restarts.
+
+Signed-in users' fuel type and radius are saved in `user_preferences` (one row
+per user, keyed by `app_users.id`). Startup creates this table if missing.
+GET/PUT `/api/account/preferences` require a valid session; PUT also checks the
+frontend Origin. New users receive diesel / 5 km defaults. Only supported fuel
+codes and the UI's radius values are accepted; a client cannot supply user_id.
+Preferences survive logout and session expiry. Addresses and geolocation are
+not persisted. Private responses use `Cache-Control: no-store`.
 
 Endpoints: GET `/api/auth/google/login`, GET `/api/auth/google/callback`,
 GET `/api/auth/me`, POST `/api/auth/logout`.
