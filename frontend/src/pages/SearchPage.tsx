@@ -150,6 +150,18 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
     }
   }
 
+  const handleToggleAddress = () => {
+    if (isLocating) return
+    if (!addressOpen) {
+      setLocation('')
+      setCoordinates(null)
+      setAddressResults([])
+      setLocationError(null)
+      setLocationStatus('Enter a street and select an address before searching for stations.')
+    }
+    setAddressOpen((open) => !open)
+  }
+
   const handleSelectAddress = (address: GeocodingResult) => {
     setLocation(address.label)
     setCoordinates({ latitude: address.latitude, longitude: address.longitude })
@@ -209,11 +221,11 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
 
       <form className="search-form" onSubmit={handleSubmit}>
         <div className="search-toolbar search-form-wide">
-          <button type="button" className="secondary-action mobile-address-toggle" aria-expanded={addressOpen} aria-controls="address-panel" onClick={() => setAddressOpen((open) => !open)}>Find address</button>
+          <button type="button" className="secondary-action mobile-address-toggle" aria-expanded={addressOpen} aria-controls="address-panel" disabled={isLocating} onClick={handleToggleAddress}>Find address</button>
           <button type="button" className="secondary-action" onClick={handleUseCurrentLocation} disabled={isLocating}>Use current location</button>
           <button type="submit" className="primary-action" disabled={!coordinates || isLocating || preferencesLoading || isSavingPreferences}>Find stations</button>
         </div>
-        <p className="mobile-search-center search-form-wide" title={location}>Search center: {location}</p>
+        <p className="mobile-search-center search-form-wide" title={location}>Search center: {coordinates ? location : 'Select an address'}</p>
         <div id="address-panel" className="address-panel" data-open={addressOpen}>
         <label className="search-form-wide">
           Location
@@ -223,7 +235,7 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
             value={location}
             maxLength={200}
             disabled={isLocating}
-            placeholder="Street, house number, city in Latvia"
+            placeholder="Enter street"
             aria-describedby="location-status"
             onChange={(event) => {
               setLocation(event.target.value)

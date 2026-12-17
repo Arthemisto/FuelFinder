@@ -1,5 +1,5 @@
 import { RotateCcw } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   getFuelForecasts,
@@ -563,6 +563,8 @@ function ChartSurface({
 }
 
 export function AnalyticsPage() {
+  const [activeView, setActiveView] = useState<'history' | 'forecast'>('history')
+  const analyticsSection = useRef<HTMLElement>(null)
   const [trends, setTrends] = useState<FuelTrendResponse[]>([])
   const [forecasts, setForecasts] = useState<FuelForecastResponse[]>([])
   const [selectedRange, setSelectedRange] = useState<HistoryRange>('1w')
@@ -656,8 +658,19 @@ export function AnalyticsPage() {
   }
 
   return (
-    <section className="page-content analytics-page">
+    <section ref={analyticsSection} className="page-content analytics-page" data-view={activeView}>
       <h1 className="sr-only">Fuel price trends</h1>
+
+      <div className="analytics-view-switch" role="group" aria-label="Analytics view">
+        {(['history', 'forecast'] as const).map((view) => (
+          <button key={view} type="button" aria-pressed={activeView === view} aria-controls={`${view}-panel`} onClick={() => {
+            setActiveView(view)
+            analyticsSection.current?.closest('main')?.scrollTo({ top: 0 })
+          }}>
+            {view === 'history' ? 'History' : 'Forecast'}
+          </button>
+        ))}
+      </div>
 
       {isLoading && <p>Loading analytics data...</p>}
 
@@ -665,9 +678,9 @@ export function AnalyticsPage() {
 
       {!isLoading && !errorMessage && (
         <div className="analytics-grid">
-          <article className="analytics-card">
+          <article id="history-panel" className="analytics-card history-panel" aria-labelledby="history-heading">
             <div className="analytics-card-header">
-              <h2>History</h2>
+              <h2 id="history-heading">History</h2>
 
               <button
                 type="button"
@@ -713,8 +726,8 @@ export function AnalyticsPage() {
             />
           </article>
 
-          <article className="analytics-card">
-            <h2>Forecast</h2>
+          <article id="forecast-panel" className="analytics-card forecast-panel" aria-labelledby="forecast-heading">
+            <h2 id="forecast-heading">Forecast</h2>
 
             <div className="analytics-meta-row">
               <p>Forecast based on backend price history.</p>

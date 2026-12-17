@@ -66,8 +66,12 @@ collapses those two panels automatically.
 
 Only the work panel scrolls. Mobile Search has an action toolbar, radius/fuel
 selectors and a collapsible address panel. Account choices still autosave.
-Phone station tables use labelled cards; tablet results use two columns and
-analytics stacks vertically. Landscape phones use side-by-side selectors.
+Phone station tables use labelled cards; tablet results use two columns.
+On small screens Analytics has sticky History / Forecast buttons and shows
+only the selected panel, preserving history filters when switching. Desktop
+still shows both panels side by side. Opening Find address clears the input,
+old matches and coordinates, focuses the field and shows `Enter street`.
+Landscape phones use side-by-side selectors.
 This is the first design iteration based on the owner's mockups; further visual
 refinements are pending.
 

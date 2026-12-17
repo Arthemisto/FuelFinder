@@ -78,6 +78,12 @@ dependency; resolve that before claiming a successful full-suite run.
 
 ## Manual browser checks
 
+Analytics/address follow-up at 390x844: Forecast shows only the forecast panel
+with the work panel at scrollTop 0; switching back to History preserves the 1M
+filter. Find address opens an empty, focused input with Enter street and disables
+station search until coordinates are selected. Typing, closing and reopening
+clears the draft again. Production build and ESLint passed.
+
 Responsive follow-up: header and active section banner no longer contain layout
 toggles; mobile navigation stays in its compact segmented bar. At 390x844,
 clicking the header and Search banner did not change panel state. Database and
