@@ -17,6 +17,7 @@ desktop.ini
 .env
 .env.local
 backend/.env.oracle.local
+.env.docker.local
 
 # Temporary project notes
 BACKEND_TODAY_PLAN.md

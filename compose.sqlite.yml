@@ -1,0 +1,11 @@
+services:
+  backend:
+    environment:
+      DATABASE_URL: sqlite:////app/data/fuelfinder.db
+      ENVIRONMENT: sqlite-local-docker
+    volumes:
+      - type: bind
+        source: ./backend/data
+        target: /app/data
+        bind:
+          create_host_path: false

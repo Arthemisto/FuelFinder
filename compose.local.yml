@@ -1,0 +1,48 @@
+# Shared LOCAL stack. Combine with compose.oracle.yml or compose.sqlite.yml.
+services:
+  backend:
+    build:
+      context: ./backend
+    image: fuelfinder-backend:2026-local
+    env_file:
+      - .env.docker.local
+    environment:
+      ORACLE_WALLET_LOCATION: ""
+      ORACLE_WALLET_PASSWORD: ""
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,urllib.request; data=json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/status',timeout=5)); raise SystemExit(0 if data.get('databaseStatus')=='connected' else 1)"
+      interval: 5s
+      timeout: 8s
+      retries: 20
+      start_period: 15s
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_SITE_URL: ${VITE_SITE_URL:-http://127.0.0.1:8080}
+    image: fuelfinder-frontend:2026-local
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/search]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+networks:
+  default:
+    name: fuelfinder-local
+    external: true

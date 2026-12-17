@@ -108,6 +108,26 @@ the full backend suite. Normal `pytest` skips the three Oracle integration
 scenarios unless FUELFINDER_ORACLE_TEST_URL is explicitly configured. Existing
 fuel tables must already contain the expected demo dataset; no seed is run.
 
+## Local Docker verification
+
+Both application images built successfully. Backend tests inside the Python
+3.11 image passed against Oracle and SQLite: 36 passed, 3 skipped in each mode.
+The three opt-in Oracle scenarios remain covered by `run-oracle-tests.ps1`;
+they are intentionally not enabled by these container test commands.
+
+Verified both containers healthy, Oracle-to-SQLite switching, the existing
+SQLite bind mount, and switching back to Oracle. Through Nginx, all five page
+routes, status, stations and station search returned HTTP 200. Root redirect,
+unknown-route 404, query noindex header, local sitemap origin and `nginx -t`
+passed. Google login generated the expected Google authorization redirect and
+the existing localhost callback. Actual Google sign-in/session persistence
+through the new Docker frontend still requires a manual browser check.
+
+Build-time npm audit reported 19 dependency findings (11 moderate, 6 high,
+2 critical). These have not been investigated or automatically upgraded as
+part of local Docker configuration. Review before online deployment.
+See `LOCAL_DOCKER.md` for setup and commands.
+
 ## Manual browser checks
 
 Results density follow-up: at 390x844 with collapsed account/status, the summary,

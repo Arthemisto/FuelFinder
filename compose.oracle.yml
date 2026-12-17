@@ -1,0 +1,6 @@
+services:
+  backend:
+    environment:
+      DATABASE_URL: ${ORACLE_DATABASE_URL:?Set local Oracle URL in .env.docker.local}
+      ENVIRONMENT: oracle-local-docker
+# The existing oraxe container and oradata volume are deliberately external.
