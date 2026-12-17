@@ -2,6 +2,22 @@
 
 ## Latest verified scope
 
+Latest database check: **39 passed** with local Oracle XE 21c selected via
+`backend/run-oracle-tests.ps1`; **36 passed, 3 skipped** with SQLite via
+`python -m pytest -q`. The Oracle run includes 21 existing API tests against
+Oracle, three opt-in Oracle account/API scenarios, ten isolated SQLite auth /
+preference regressions, and five algorithm tests. Google responses in account
+tests are mocked; a real browser Google login against Oracle was not performed.
+
+The Oracle account tests create only missing auth tables and uniquely named
+synthetic accounts; those accounts, sessions and preferences are cleaned up.
+Core row counts were unchanged: 25 stations, 6 fuel types, 88 station/fuel links,
+32,319 price records. A DB trigger in the isolated regression test rejects empty
+required user fields to reproduce Oracle's empty-string/NULL behavior; this is
+not a replacement for the opt-in tests against the real Oracle.
+
+The following paragraphs record earlier frontend and feature verification.
+
 The account preferences change was verified with 12 passing tests: seven auth
 and preference tests, two distance tests, and three forecast tests. Frontend
 production build and ESLint also passed. This is not a full-suite result.
@@ -72,9 +88,25 @@ rules. Neither command replaces browser interaction tests.
 `backend/tests/test_api_endpoints.py` contains 21 additional integration tests
 for health, status, fuel types, station lists/details/filters, search and analytics.
 These use the configured application database and expect seeded demo data.
-They are not part of the 12-test isolated run above. The installed Starlette
-TestClient currently requires `httpx2`, which is not an explicit project
-dependency; resolve that before claiming a successful full-suite run.
+They now pass in both full SQLite and local Oracle runs. The installed Starlette
+and Authlib accept the project's `httpx` through a deprecated compatibility
+fallback; they recommend migrating to `httpx2`. The current full runs emit
+deprecation warnings, not errors. That dependency migration is separate work.
+
+## Local Oracle checks
+
+Start the existing `oraxe` container, prepare untracked
+`backend/.env.oracle.local` from its example, then from backend:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-oracle-tests.ps1
+```
+
+The script refuses cloud hosts, selects Oracle only for its child process,
+disables cloud wallet settings, uses a test-only cookie signing key, and runs
+the full backend suite. Normal `pytest` skips the three Oracle integration
+scenarios unless FUELFINDER_ORACLE_TEST_URL is explicitly configured. Existing
+fuel tables must already contain the expected demo dataset; no seed is run.
 
 ## Manual browser checks
 

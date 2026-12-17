@@ -33,17 +33,23 @@ def token_hash(token: str) -> str:
 
 def find_or_create_user(db: Session, identity: dict) -> User:
     subject = identity["sub"]
+    email = identity["email"]
+    name = identity.get("name") or email
     user = db.query(User).filter(User.google_sub == subject).first()
     if user is None:
-        user = User(google_sub=subject, name="", email="")
+        # Oracle treats empty strings as NULL, so required fields must already
+        # be populated when flush emits the first INSERT.
+        user = User(google_sub=subject, name=name, email=email)
         db.add(user)
         try:
             db.flush()
         except IntegrityError:
             db.rollback()
-            user = db.query(User).filter(User.google_sub == subject).one()
-    user.email = identity["email"]
-    user.name = identity.get("name") or identity["email"]
+            user = db.query(User).filter(User.google_sub == subject).first()
+            if user is None:
+                raise
+    user.email = email
+    user.name = name
     db.commit()
     db.refresh(user)
     return user

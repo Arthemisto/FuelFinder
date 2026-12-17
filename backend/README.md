@@ -3,6 +3,51 @@
 For the verified test scope, scenarios, commands and known limitations see
 [TESTING.md](../TESTING.md).
 
+## Verified local Oracle (Windows)
+
+The existing `oraxe` container uses Oracle XE 21c, service XEPDB1, port 1521 and
+the persistent Docker volume `oradata`. Start it without recreating the volume:
+
+```powershell
+docker start oraxe
+docker exec oraxe healthcheck.sh
+```
+
+From backend, create `.env.oracle.local` using `.env.oracle.local.example` and
+the existing local database credentials. This profile is gitignored. Google,
+Geoapify and the real session signing key continue to come from backend/.env.
+Neither local script changes backend/.env or the cloud-oriented .env.compose.
+
+Run the complete test suite against local Oracle:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-oracle-tests.ps1
+```
+
+Verified result: 39 passed (including the 21 existing API tests and three opt-in
+Oracle checks). With SQLite: 36 passed and the three Oracle checks skipped.
+The account flow uses a mocked Google response and real Oracle transactions.
+Temporary test accounts are removed; existing station and price row counts
+remain unchanged. Only the missing app_users, user_sessions and user_preferences
+tables are created. No seed, table drop or existing-column migration is run.
+
+For a manual app test, stop the SQLite backend that owns port 8000, then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-oracle-local.ps1
+```
+
+The frontend at 127.0.0.1:5173 and the configured Google callback stay the same.
+To return to SQLite, stop that backend and run run-local.ps1. The launch script
+is limited to localhost/127.0.0.1 Oracle targets and disables cloud wallet use.
+Real Google login against Oracle and the full Docker frontend/backend stack
+remain separate manual checks.
+
+Oracle-specific fix: a new account's required name/email are set before the
+first INSERT. Missing/empty names fall back to the verified email; empty strings
+cannot be inserted into Oracle NOT NULL columns. Other integrity errors are
+re-raised rather than being mistaken for a concurrent account creation.
+
 ## Google sign-in and sessions
 
 Install requirements, then configure the following in the untracked `backend/.env`:
@@ -24,7 +69,7 @@ The app requests only `openid email profile`. Authlib handles OAuth state, PKCE
 and ID token/nonce validation. Users are identified by Google's stable `sub`,
 not by email. Google access and refresh tokens are not stored.
 
-Startup creates only missing `app_users` and `user_sessions` tables; existing
+Startup creates only missing `app_users`, `user_sessions` and `user_preferences` tables; existing
 fuel data is preserved. Session cookies are HttpOnly, SameSite=Lax, scoped to
 `/api`, and expire after seven days. Only a SHA-256 hash of each random session
 token is stored in the DB. Login rotates the current session; POST logout

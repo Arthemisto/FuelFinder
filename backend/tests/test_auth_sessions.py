@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -14,7 +14,7 @@ from app.database import get_db
 from app.main import app
 from app.models.user_model import User, UserSession, UserPreferences
 from app.routes.auth_routes import google
-from app.services.auth_service import COOKIE_NAME, token_hash, utc_now
+from app.services.auth_service import COOKIE_NAME, find_or_create_user, token_hash, utc_now
 
 
 @pytest.fixture
@@ -33,6 +33,33 @@ def auth_db():
     yield factory
     app.dependency_overrides.pop(get_db, None)
     engine.dispose()
+
+
+@pytest.mark.parametrize("name", ["Tester", "", None])
+def test_new_user_insert_has_nonempty_required_fields(auth_db, name):
+    # SQLite accepts empty strings in NOT NULL columns; Oracle treats them as
+    # NULL. Reject them at the DB boundary to catch an invalid first INSERT,
+    # even if the application would fill the fields later.
+    with auth_db() as db:
+        db.execute(text("""
+            CREATE TRIGGER reject_empty_user_fields BEFORE INSERT ON app_users
+            WHEN NEW.name = '' OR NEW.email = ''
+            BEGIN
+                SELECT RAISE(ABORT, 'Oracle-style NOT NULL violation');
+            END
+        """))
+        db.commit()
+        identity = {"sub": "oracle-regression", "name": name, "email": "tester@example.com"}
+        user = find_or_create_user(db, identity)
+        assert user.name == (name or identity["email"])
+        assert user.email == identity["email"]
+        original_id = user.id
+        identity.update(name="Updated profile", email="updated@example.com")
+        updated = find_or_create_user(db, identity)
+        assert updated.id == original_id
+        assert updated.name == "Updated profile"
+        assert updated.email == "updated@example.com"
+        assert db.query(User).count() == 1
 
 
 def test_login_logout_and_isolation(auth_db, monkeypatch):
