@@ -1,9 +1,20 @@
+map $args $query_robots {
+    "" "";
+    default "noindex, follow";
+}
+
 server {
     listen 80;
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
+    add_header X-Robots-Tag $query_robots always;
+    error_page 404 /404.html;
+
+    location = / {
+        return 308 /search$is_args$args;
+    }
 
     location /api/ {
         proxy_pass http://${BACKEND_UPSTREAM}/api/;
@@ -16,6 +27,6 @@ server {
     }
 
     location / {
-        try_files $uri $uri/ /index.html;
+        try_files $uri $uri/index.html =404;
     }
 }

@@ -5,5 +5,5 @@ type PageContainerProps = {
 }
 
 export function PageContainer({ children }: PageContainerProps) {
-  return <section className="page-container">{children}</section>
+  return <main className="page-container">{children}</main>
 }

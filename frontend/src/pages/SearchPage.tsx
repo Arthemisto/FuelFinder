@@ -198,7 +198,8 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
 
   return (
     <section className="page-content search-page">
-      <h1 className="sr-only">Find nearby fuel stations</h1>
+      <h1>Find fuel stations in Latvia</h1>
+      <p>Compare nearby stations using sample prices. FuelFinder is a demo; prices are not live offers.</p>
 
       <form className="search-form" onSubmit={handleSubmit}>
         <label className="search-form-wide">

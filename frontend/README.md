@@ -37,10 +37,23 @@ for signed-in users.
 Coordinates and the address label are visible in search links; copy/share them
 only when intended. They are not stored in localStorage. Invalid search values
 show an error; unknown paths show a client-side not-found screen. This SPA
-fallback does not return an HTTP 404. Vite dev and the existing Nginx
-`try_files ... /index.html` support direct route loads.
+fallback in Vite development does not return an HTTP 404. Production generates
+HTML for all five sections, and Nginx serves those files, returning a real HTTP
+404 with `404.html` for unknown paths.
 
 Run URL validation tests with `npm.cmd test` (Node 24, no extra test packages).
+
+## SEO build
+
+`npm.cmd run build` generates each route's static public overview and metadata,
+plus `robots.txt`, `sitemap.xml` and `404.html`. React replaces the overview with
+the interactive app when JavaScript loads; this is static HTML plus CSR, not
+full server-side rendering of station data. See [SEO.md](../SEO.md).
+
+Set public `VITE_SITE_URL` in the build environment or `frontend/.env.local`
+when changing the deployment domain. The default matches `deploy/Caddyfile`.
+Docker also accepts a `VITE_SITE_URL` build argument. Rebuild after changing it.
+Run `npm.cmd run test:seo` after building to inspect generated HTML artifacts.
 
 ## Local Development
 

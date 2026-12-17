@@ -10,6 +10,13 @@ The URL navigation change additionally passed seven frontend routing tests,
 production build and ESLint. Backend code was unchanged in that step, so the
 12-test backend result above refers to the previous account-preferences check.
 
+The SEO change passed all 12 frontend unit tests (seven routing + five SEO),
+three generated-artifact tests, production build and ESLint. Browser checks
+confirmed that navigation updates title, description, canonical, Open Graph,
+robots and JSON-LD without duplicating tags. Backend tests were not rerun for
+this frontend-only change. Docker/Nginx runtime validation remains pending
+because Docker Desktop's engine was not running.
+
 From `backend/` (install requirements and configure local .env first):
 
 ```powershell
@@ -41,6 +48,7 @@ From `frontend/`:
 ```powershell
 npm.cmd test
 npm.cmd run build
+npm.cmd run test:seo
 npm.cmd run lint
 ```
 
@@ -49,6 +57,12 @@ paths, Unicode query round-trips, zero/boundary coordinates, invalid/incomplete/
 duplicate search parameters, map selection, invalid station IDs, and OAuth error
 queries. These test URL serialization/validation; history navigation is checked
 separately in the browser.
+
+Five SEO unit tests cover unique public metadata, query/result/error noindex,
+canonical domain changes, rejecting unsafe site origins, and truthful WebSite
+structured data. Three post-build checks inspect all generated section HTML,
+absolute canonical URLs in sitemap, robots, 404/results noindex and JSON-LD.
+They inspect files before JavaScript executes; they do not prove Google indexing.
 
 Build checks TypeScript and creates the production bundle. Lint checks code
 rules. Neither command replaces browser interaction tests.

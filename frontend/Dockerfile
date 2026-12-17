@@ -10,6 +10,8 @@ COPY . .
 
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_SITE_URL="https://fuelfinder.arthemisto.win"
+ENV VITE_SITE_URL=$VITE_SITE_URL
 
 RUN npm run build
 

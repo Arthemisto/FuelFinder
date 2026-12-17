@@ -1,5 +1,3 @@
-import { useEffect } from 'react'
-
 import './App.css'
 import { AppLayout } from './components/layout/AppLayout'
 import { AnalyticsPage } from './pages/AnalyticsPage'
@@ -11,15 +9,13 @@ import type { PageName } from './types/page'
 import type { SearchRequest } from './types/search'
 import { routeUrl } from './routing/routes'
 import { navigate, useAppRoute } from './routing/useAppRoute'
+import { usePageMetadata } from './seo/usePageMetadata'
 
 function App() {
   const route = useAppRoute()
   const { page: activePage, selectedStationId, searchRequest } = route
 
-  useEffect(() => {
-    const labels = { search: 'Find fuel', results: 'Search results', map: 'Station map', analytics: 'Price trends', stations: 'All stations' }
-    document.title = `${activePage ? labels[activePage] : 'Page not found'} | FuelFinder`
-  }, [activePage])
+  usePageMetadata(activePage, route.url, route.invalidSearch)
 
   const handleSearch = (request: SearchRequest) => {
     // Back from Results restores the submitted form, not its old defaults.
