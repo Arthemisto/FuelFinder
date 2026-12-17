@@ -78,6 +78,15 @@ dependency; resolve that before claiming a successful full-suite run.
 
 ## Manual browser checks
 
+Responsive redesign (first iteration): visually checked expanded and compact
+Search at 390x844, short-screen compact mode at 320x568, independent account /
+database / navigation toggles, opening the address panel and landscape Search
+at 844x390. All five sections were checked at 320x568, 768x1024 and 1366x900.
+Long content scrolls inside the work panel. These are manual browser checks,
+not automated viewport tests or a claim that every device has been tested.
+The latest redesign also passed the 12 existing frontend unit tests, production
+build, three SEO artifact checks and ESLint; no new CSS-only tests were added.
+
 - Address search: enter an address, choose a match, find stations; verify empty
   results and clearing stale coordinates after editing.
 - Google: sign in, reload and verify the session, sign out, reload and verify guest mode.

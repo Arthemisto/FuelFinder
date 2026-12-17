@@ -1,4 +1,5 @@
 import './App.css'
+import './responsive.css'
 import { AppLayout } from './components/layout/AppLayout'
 import { AnalyticsPage } from './pages/AnalyticsPage'
 import { MapPage } from './pages/MapPage'

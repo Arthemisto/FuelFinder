@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { getFuelTypes, getPreferences, savePreferences, searchAddresses, type GeocodingResult } from '../api/fuelFinderApi'
 import type { SearchRequest } from '../types/search'
@@ -45,6 +45,12 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
   const [canSavePreferences, setCanSavePreferences] = useState(false)
   const [preferencesStatus, setPreferencesStatus] = useState('Loading account preferences...')
   const [preferencesError, setPreferencesError] = useState<string | null>(null)
+  const [addressOpen, setAddressOpen] = useState(false)
+  const addressInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (addressOpen) addressInput.current?.focus({ preventScroll: true })
+  }, [addressOpen])
 
   useEffect(() => {
     let active = true
@@ -199,12 +205,20 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
   return (
     <section className="page-content search-page">
       <h1>Find fuel stations in Latvia</h1>
-      <p>Compare nearby stations using sample prices. FuelFinder is a demo; prices are not live offers.</p>
+      <p className="search-description">Compare nearby stations using sample prices. FuelFinder is a demo; prices are not live offers.</p>
 
       <form className="search-form" onSubmit={handleSubmit}>
+        <div className="search-toolbar search-form-wide">
+          <button type="button" className="secondary-action mobile-address-toggle" aria-expanded={addressOpen} aria-controls="address-panel" onClick={() => setAddressOpen((open) => !open)}>Find address</button>
+          <button type="button" className="secondary-action" onClick={handleUseCurrentLocation} disabled={isLocating}>Use current location</button>
+          <button type="submit" className="primary-action" disabled={!coordinates || isLocating || preferencesLoading || isSavingPreferences}>Find stations</button>
+        </div>
+        <p className="mobile-search-center search-form-wide" title={location}>Search center: {location}</p>
+        <div id="address-panel" className="address-panel" data-open={addressOpen}>
         <label className="search-form-wide">
           Location
           <input
+            ref={addressInput}
             type="text"
             value={location}
             maxLength={200}
@@ -223,7 +237,7 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
 
         <div className="address-search-controls search-form-wide">
           <button type="button" className="secondary-action" disabled={isLocating || location.trim().length < 3} onClick={() => void handleAddressSearch()}>
-            {isLocating ? 'Locating...' : 'Find address'}
+            {isLocating ? 'Locating...' : 'Search address'}
           </button>
           <p className="geocoding-attribution">
             Address search powered by <a href="https://www.geoapify.com/">Geoapify</a>. Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
@@ -239,8 +253,9 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
             ))}
           </ul>
         )}
+        </div>
 
-        <label>
+        <label className="radius-field">
           Radius
           <select
             value={radiusKm}
@@ -259,7 +274,7 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
           </select>
         </label>
 
-        <label>
+        <label className="fuel-field">
           Fuel type
           <select
             value={fuelType}
@@ -279,7 +294,8 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
         </label>
 
         <div className="preferences-status search-form-wide">
-          <p role="status">{preferencesStatus}</p>
+          <p className="preferences-message" role="status">{preferencesStatus}</p>
+          <p className="mobile-preferences-message" aria-hidden="true">{preferencesError ? 'Not saved — retry below.' : preferencesLoading ? 'Loading preferences...' : isSavingPreferences ? 'Saving...' : canSavePreferences ? 'Preferences saved to your account.' : 'Guest mode. Sign in to save choices.'}</p>
           {preferencesError && (
             <>
               <p className="location-error" role="alert">{preferencesError}</p>
@@ -287,23 +303,10 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
             </>
           )}
         </div>
-        <p id="location-status" className="location-status" role="status">{locationStatus}</p>
+        <p id="location-status" className="location-status" data-visible={isLocating || locationStatus.includes('unavailable') || locationStatus.includes('not supported')} role="status">{locationStatus}</p>
         {locationError && <p className="location-error search-form-wide" role="alert">{locationError}</p>}
 
-        <div className="search-actions">
-          <button type="submit" className="primary-action" disabled={!coordinates || isLocating || preferencesLoading || isSavingPreferences}>
-            Find stations
-          </button>
-
-          <button
-            type="button"
-            className="secondary-action"
-            onClick={handleUseCurrentLocation}
-            disabled={isLocating}
-          >
-            Use current location
-          </button>
-        </div>
+        <p className="mobile-demo-note search-form-wide">Demo prices · not live offers</p>
       </form>
     </section>
   )

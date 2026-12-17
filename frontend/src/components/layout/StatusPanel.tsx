@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, Database } from 'lucide-react'
 
 import { getStatus, type StatusResponse } from '../../api/fuelFinderApi'
 
@@ -13,7 +14,7 @@ function formatStatusTimestamp(timestamp: string | null): string {
   }).format(new Date(timestamp))
 }
 
-export function StatusPanel() {
+export function StatusPanel({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const [status, setStatus] = useState<StatusResponse | null>(null)
   const [isOnline, setIsOnline] = useState(false)
 
@@ -37,15 +38,21 @@ export function StatusPanel() {
   }, [])
 
   return (
-    <aside className="status-panel">
-      <dl>
+    <aside className="status-panel" data-collapsed={collapsed}>
+      <button type="button" className="panel-summary" aria-label={isOnline ? 'Expand database status: online' : 'Expand database status: offline'} aria-expanded={!collapsed} aria-controls="database-details" onClick={onToggle}>
+        <Database size={24} aria-hidden="true" />
+        <span className={isOnline ? 'status-dot status-dot-online' : 'status-dot'} />
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+      <button type="button" className="panel-toggle" aria-label="Collapse database status" aria-expanded={!collapsed} aria-controls="database-details" onClick={onToggle}><ChevronUp size={18} aria-hidden="true" /></button>
+      <dl id="database-details" className="panel-details">
         <div>
-          <dt>version</dt>
+          <dt>Version</dt>
           <dd>{status?.version ?? 'unknown'}</dd>
         </div>
 
         <div>
-          <dt>DB Connection</dt>
+          <dt>Database</dt>
           <dd>
             <span
               className={
@@ -57,7 +64,7 @@ export function StatusPanel() {
         </div>
 
         <div>
-          <dt>updated time stamp</dt>
+          <dt>Updated</dt>
           <dd>{formatStatusTimestamp(status?.lastPriceUpdate ?? null)}</dd>
         </div>
       </dl>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { User } from 'lucide-react'
+import { ChevronDown, ChevronUp, User } from 'lucide-react'
 
 import { getCurrentUser, googleLoginUrl, logout, type AuthUser } from '../../api/fuelFinderApi'
 
-export function CredentialsCard() {
+export function CredentialsCard({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(() =>
@@ -33,7 +33,14 @@ export function CredentialsCard() {
   }
 
   return (
-    <section className="credentials-card" aria-label="Account">
+    <section className="credentials-card" aria-label="Account" data-collapsed={collapsed}>
+      <button type="button" className="panel-summary" aria-expanded={!collapsed} aria-controls="account-details" onClick={onToggle}>
+        <User size={23} aria-hidden="true" />
+        <span>{user?.name ?? 'Guest'}</span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+      <button type="button" className="panel-toggle" aria-label="Collapse account" aria-expanded={!collapsed} aria-controls="account-details" onClick={onToggle}><ChevronUp size={18} aria-hidden="true" /></button>
+      <div id="account-details" className="account-details">
       <div className="credentials-icon">
         <User aria-hidden="true" size={28} strokeWidth={2.4} />
       </div>
@@ -49,6 +56,7 @@ export function CredentialsCard() {
         )}
         {error && <span role="alert">{error}</span>}
         <span>Developed by Arthemisto · st89273</span>
+      </div>
       </div>
     </section>
   )

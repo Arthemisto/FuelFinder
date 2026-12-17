@@ -55,6 +55,22 @@ when changing the deployment domain. The default matches `deploy/Caddyfile`.
 Docker also accepts a `VITE_SITE_URL` build argument. Rebuild after changing it.
 Run `npm.cmd run test:seo` after building to inspect generated HTML artifacts.
 
+## Responsive layout — first redesign
+
+At widths up to 1100 px the app keeps a viewport-height shell. Database and
+account panels sit side by side under the header and collapse independently;
+the header toggle collapses/expands all panels and the navigation together.
+The active section is a large banner, with the remaining links in an expanded
+grid or compact segmented bar. Short screens start compact and switching to a
+short screen compacts the layout automatically.
+
+Only the work panel scrolls. Mobile Search has an action toolbar, radius/fuel
+selectors and a collapsible address panel. Account choices still autosave.
+Phone station tables use labelled cards; tablet results use two columns and
+analytics stacks vertically. Landscape phones use side-by-side selectors.
+This is the first design iteration based on the owner's mockups; further visual
+refinements are pending.
+
 ## Local Development
 
 Signed-in users' fuel type and radius load from the backend when Search opens
