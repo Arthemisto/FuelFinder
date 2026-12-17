@@ -21,7 +21,7 @@ google = oauth.register(
     client_id=settings.google_client_id,
     client_secret=settings.google_client_secret,
     server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
-    client_kwargs={"scope": "openid email profile", "code_challenge_method": "S256"},
+    client_kwargs={"scope": "openid email profile", "code_challenge_method": "S256", "timeout": 15.0},
 )
 
 
@@ -41,7 +41,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     except (OAuthError, httpx.HTTPError, ValueError, JoseError):
         if "session" in request.scope:
             request.session.clear()
-        return RedirectResponse(f"{settings.frontend_url.rstrip('/')}?auth_error=google", status_code=303)
+        return RedirectResponse(f"{settings.frontend_url.rstrip('/')}/search?auth_error=google", status_code=303)
 
     identity = token.get("userinfo")
     if "session" in request.scope:
@@ -50,7 +50,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(400, "Google did not provide a verified identity.")
 
     user = find_or_create_user(db, identity)
-    response = RedirectResponse(settings.frontend_url, status_code=303)
+    response = RedirectResponse(f"{settings.frontend_url.rstrip('/')}/search", status_code=303)
     response.headers["Cache-Control"] = "no-store"
     create_session(db, user, request, response)
     return response

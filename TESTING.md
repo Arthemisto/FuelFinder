@@ -123,10 +123,37 @@ passed. Google login generated the expected Google authorization redirect and
 the existing localhost callback. Actual Google sign-in/session persistence
 through the new Docker frontend still requires a manual browser check.
 
-Build-time npm audit reported 19 dependency findings (11 moderate, 6 high,
-2 critical). These have not been investigated or automatically upgraded as
-part of local Docker configuration. Review before online deployment.
+Follow-up: npm dependencies were updated within the existing version ranges.
+Both host audit and Docker `npm ci` now report zero npm vulnerabilities
+(previously 19). This is an npm audit result, not a full security audit.
 See `LOCAL_DOCKER.md` for setup and commands.
+
+## Local reliability follow-up
+
+- Frontend: 13 tests passed, including a real localhost HTTP response that
+  stalls after its headers. The timeout aborts body reading and a subsequent
+  request succeeds. Production build, three SEO checks and ESLint passed.
+- Backend: 41 tests passed on local Oracle; SQLite container suite passed
+  38 tests with three opt-in Oracle scenarios skipped. One host SQLite test
+  run stalled in the restricted environment and was interrupted; the complete
+  SQLite verification was performed inside Docker instead.
+- `tools/check_local_persistence.py` verified sessions and preferences across
+  an actual backend restart in both database modes, then logout/replay denial.
+  Each run removed only its unique synthetic account; fuel-data counts stayed
+  unchanged. Existing browser profile and LPG / 100 km preferences also
+  restored after reload; browser station search and nearest sorting worked.
+- OAuth now returns directly to `/search`; callback tests cover success and
+  invalid-state redirects. Provider HTTP requests have a 15-second timeout.
+  A fresh manual Google login after this update remains the final browser
+  check; an existing authenticated session was checked successfully.
+- Browser API requests have a 15-second timeout, including reading response
+  bodies. Profile failures offer a retry. Database status handles unavailable
+  connections without querying prices, and a failed price query rolls back.
+  SQLAlchemy checks pooled connections before reuse; Oracle connection setup
+  has a five-second timeout.
+- Actual Oracle stop/start: `/api/status` returned HTTP 200 with
+  `databaseStatus=disconnected` during the outage, then returned `connected`
+  after Oracle recovered without restarting the backend.
 
 ## Manual browser checks
 

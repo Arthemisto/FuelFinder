@@ -6,6 +6,7 @@ import { getCurrentUser, googleLoginUrl, logout, type AuthUser } from '../../api
 export function CredentialsCard({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const [accountCheck, setAccountCheck] = useState(0)
   const [error, setError] = useState<string | null>(() =>
     new URLSearchParams(window.location.search).has('auth_error')
       ? 'Google sign-in failed or was cancelled. Please try again.' : null,
@@ -15,10 +16,16 @@ export function CredentialsCard({ collapsed, onToggle }: { collapsed: boolean; o
     let active = true
     getCurrentUser()
       .then((current) => { if (active) setUser(current) })
-      .catch(() => { if (active) setError('Sign-in is unavailable. You can still search stations.') })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : 'Sign-in is unavailable. You can still search stations.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [accountCheck])
+
+  const retryAccount = () => {
+    setError(null)
+    setLoading(true)
+    setAccountCheck((value) => value + 1)
+  }
 
   const handleLogout = async () => {
     setLoading(true)
@@ -55,6 +62,7 @@ export function CredentialsCard({ collapsed, onToggle }: { collapsed: boolean; o
           <a className="account-action" href={googleLoginUrl}>Sign in with Google</a>
         )}
         {error && <span role="alert">{error}</span>}
+        {error && !loading && !user && <button type="button" className="account-action" onClick={retryAccount}>Retry account check</button>}
         <span>Developed by Arthemisto · st89273</span>
       </div>
       </div>

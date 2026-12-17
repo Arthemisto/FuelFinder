@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from app.config import settings
 
 
-def get_connect_args() -> dict[str, str | bool]:
+def get_connect_args() -> dict[str, str | bool | int]:
     if settings.database_url.startswith("sqlite"):
         return {"check_same_thread": False}
 
@@ -14,7 +14,8 @@ def get_connect_args() -> dict[str, str | bool]:
         settings.database_url.startswith("oracle")
         and settings.oracle_wallet_location
     ):
-        connect_args: dict[str, str | bool] = {
+        connect_args: dict[str, str | bool | int] = {
+            "tcp_connect_timeout": 5,
             "config_dir": settings.oracle_wallet_location,
             "wallet_location": settings.oracle_wallet_location,
         }
@@ -24,12 +25,13 @@ def get_connect_args() -> dict[str, str | bool]:
 
         return connect_args
 
-    return {}
+    return {"tcp_connect_timeout": 5} if settings.database_url.startswith("oracle") else {}
 
 
 engine = create_engine(
     settings.database_url,
     connect_args=get_connect_args(),
+    pool_pre_ping=True,
 )
 
 SessionLocal = sessionmaker(

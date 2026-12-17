@@ -1,3 +1,5 @@
+import { requestWithTimeout } from './request'
+
 export type FuelTypeResponse = {
   id: number
   code: string
@@ -12,21 +14,23 @@ export type GeocodingResult = {
 }
 
 export async function searchAddresses(text: string): Promise<GeocodingResult[]> {
-  const response = await fetch(
+  return requestWithTimeout(
     `${API_BASE_URL}/api/geocoding/search${buildQueryString({ text })}`,
+    {}, async (response) => {
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        throw new Error(
+          typeof body?.detail === 'string'
+            ? body.detail
+            : 'Address search is unavailable. Please try again.',
+        )
+      }
+
+      const body: { results: GeocodingResult[] } = await response.json()
+      return body.results
+    },
   )
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(
-      typeof body?.detail === 'string'
-        ? body.detail
-        : 'Address search is unavailable. Please try again.',
-    )
-  }
-
-  const body: { results: GeocodingResult[] } = await response.json()
-  return body.results
 }
 
 export type StationFuelPriceResponse = {
@@ -149,47 +153,52 @@ export type UserPreferences = {
 }
 
 export async function getPreferences(): Promise<UserPreferences | null> {
-  const response = await fetch(`${API_BASE_URL}/api/account/preferences`, { credentials: 'include' })
-  if (response.status === 401) return null
-  if (!response.ok) throw new Error('Unable to load account preferences.')
-  return response.json() as Promise<UserPreferences>
+  return requestWithTimeout(`${API_BASE_URL}/api/account/preferences`, { credentials: 'include' }, async (response) => {
+    if (response.status === 401) return null
+    if (!response.ok) throw new Error('Unable to load account preferences.')
+    return response.json() as Promise<UserPreferences>
+  })
 }
 
 export async function savePreferences(choices: UserPreferences): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/account/preferences`, {
+  return requestWithTimeout(`${API_BASE_URL}/api/account/preferences`, {
     method: 'PUT',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(choices),
+  }, async (response) => {
+    if (response.status === 401) throw new Error('Session expired. Sign in again to save preferences.')
+    if (!response.ok) throw new Error('Preferences were not saved. Please try again.')
   })
-  if (response.status === 401) throw new Error('Session expired. Sign in again to save preferences.')
-  if (!response.ok) throw new Error('Preferences were not saved. Please try again.')
 }
 
 export const googleLoginUrl = `${API_BASE_URL}/api/auth/google/login`
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: 'include' })
-  if (!response.ok) throw new Error('Unable to check sign-in status.')
-  const body: { user: AuthUser | null } = await response.json()
-  return body.user
+  return requestWithTimeout(`${API_BASE_URL}/api/auth/me`, { credentials: 'include' }, async (response) => {
+    if (!response.ok) throw new Error('Unable to check sign-in status.')
+    const body: { user: AuthUser | null } = await response.json()
+    return body.user
+  })
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+  return requestWithTimeout(`${API_BASE_URL}/api/auth/logout`, {
     method: 'POST', credentials: 'include',
+  }, async (response) => {
+    if (!response.ok) throw new Error('Unable to sign out. Please try again.')
   })
-  if (!response.ok) throw new Error('Unable to sign out. Please try again.')
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`)
+  return requestWithTimeout(`${API_BASE_URL}${path}`, {}, async (response) => {
 
-  if (!response.ok) {
-    throw new Error(`API request failed: ${response.status}`)
-  }
+    if (!response.ok) {
+      throw new Error(`API request failed: ${response.status}`)
+    }
 
-  return response.json() as Promise<T>
+    return response.json() as Promise<T>
+  })
 }
 
 function buildQueryString(

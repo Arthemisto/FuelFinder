@@ -54,6 +54,25 @@ Switch back with `-Database oracle`. Use `-Build` after source changes.
 Use the active mode for `-Database`. This stops/removes the app containers,
 leaving the external Oracle container, volume and SQLite file intact.
 
+## Verify persistence
+
+With the selected Docker mode running:
+
+```powershell
+.\backend\.venv\Scripts\python.exe tools\check_local_persistence.py --database oracle --restart-backend
+```
+
+Use `--database sqlite` for SQLite. The optional restart flag briefly restarts
+the backend. The check creates a synthetic account, saves preferences through
+the API, verifies session/preferences persistence and logout, then removes only
+that account. It checks existing fuel-table row counts without reseeding data.
+It does not test the actual Google authorization screens.
+
+For the final manual check, sign out and back in through Google, confirm the
+browser returns directly to `/search`, change fuel/radius, reload, and confirm
+the choices are restored. If a network request stalls for 15 seconds, the app
+now shows an error instead of waiting indefinitely; the profile has a retry.
+
 Local hosting is independent of the cloud server. Google sign-in, address
 lookup and map tiles still require an internet connection. First builds also
 download Docker images and dependencies. Both app ports bind to localhost.

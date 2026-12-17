@@ -75,6 +75,7 @@ def test_login_logout_and_isolation(auth_db, monkeypatch):
             assert (await client.get("/api/auth/me")).json() == {"user": None}
             result = await client.get("/api/auth/google/callback")
             assert result.status_code == 303
+            assert result.headers['location'] == settings.frontend_url.rstrip('/') + '/search'
             cookie = result.headers["set-cookie"]
             assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Path=/api" in cookie
             token = client.cookies.get(COOKIE_NAME)
@@ -118,7 +119,7 @@ def test_callback_rejects_missing_state(auth_db):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             result = await client.get("/api/auth/google/callback?code=fake&state=forged")
             assert result.status_code == 303
-            assert "auth_error=google" in result.headers["location"]
+            assert result.headers['location'] == settings.frontend_url.rstrip('/') + '/search?auth_error=google'
             assert (await client.get("/api/auth/me")).json()["user"] is None
         with auth_db() as db:
             assert db.query(User).count() == 0
