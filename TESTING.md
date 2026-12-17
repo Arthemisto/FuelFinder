@@ -78,6 +78,13 @@ dependency; resolve that before claiming a successful full-suite run.
 
 ## Manual browser checks
 
+Density follow-up: at 390x844, analytics view buttons measured 32 px, period
+buttons 28 px, and the complete history card about 355 px; the work panel had
+no vertical overflow. Phone station entries measured about 102 px. Both screens
+were also checked at 320x568 without horizontal overflow. Opening Find address
+and pressing Use current location immediately collapsed the panel and updated
+aria-expanded to false. Production build and ESLint passed.
+
 Analytics/address follow-up at 390x844: Forecast shows only the forecast panel
 with the work panel at scrollTop 0; switching back to History preserves the 1M
 filter. Find address opens an empty, focused input with Enter street and disables

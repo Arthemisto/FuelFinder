@@ -22,14 +22,14 @@ export function StationTable({ stations, onShowOnMap }: StationTableProps) {
       <tbody role="rowgroup">
         {stations.map((station) => (
           <tr key={station.id} role="row">
-            <td data-label="Station" role="cell">
+            <td className="station-name-cell" data-label="Station" role="cell">
               <div>
                 <strong>{station.name}</strong>
                 <span>{station.brand}</span>
               </div>
             </td>
 
-            <td data-label="Address" role="cell">
+            <td className="station-location-cell" data-label="Address" role="cell">
               <div className="station-address-cell">
                 <span>
                   {station.address}, {station.city}
@@ -48,11 +48,11 @@ export function StationTable({ stations, onShowOnMap }: StationTableProps) {
               </div>
             </td>
 
-            <td data-label="Price" role="cell">
+            <td className="station-price-cell" data-label="Price" role="cell">
               {station.price.toFixed(3)} {station.currency}
             </td>
 
-            <td data-label="Updated" role="cell">{station.lastUpdate}</td>
+            <td className="station-updated-cell" data-label="Updated" role="cell">{station.lastUpdate}</td>
           </tr>
         ))}
       </tbody>

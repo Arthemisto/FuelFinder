@@ -72,6 +72,10 @@ only the selected panel, preserving history filters when switching. Desktop
 still shows both panels side by side. Opening Find address clears the input,
 old matches and coordinates, focuses the field and shows `Enter street`.
 Landscape phones use side-by-side selectors.
+Use current location closes the address panel immediately. Mobile analytics
+uses smaller controls, a compact chart/legend and a denser history card. The
+phone station directory is a continuous list with name/price, address/Map and
+update date instead of repeated field labels in tall cards.
 This is the first design iteration based on the owner's mockups; further visual
 refinements are pending.
 

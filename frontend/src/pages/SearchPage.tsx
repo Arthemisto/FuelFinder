@@ -178,6 +178,7 @@ export function SearchPage({ onSearch, initialSearch }: SearchPageProps) {
 
   const handleUseCurrentLocation = () => {
     if (isLocating) return
+    setAddressOpen(false)
     setAddressResults([])
     setLocationError(null)
     if (!navigator.geolocation) {

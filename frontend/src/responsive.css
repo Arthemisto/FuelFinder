@@ -475,11 +475,13 @@
   }
 
   .analytics-view-switch button {
-    min-height: 44px;
+    min-height: 32px;
+    padding: 5px 10px;
     border: 1px solid var(--accent-dark);
-    border-radius: 12px;
+    border-radius: 9px;
     color: var(--text);
     font-weight: 700;
+    font-size: 13px;
     background: var(--panel-soft);
     cursor: pointer;
   }
@@ -499,8 +501,43 @@
     gap: 6px;
   }
 
+  .analytics-card {
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .analytics-card h2 {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+
+  .analytics-meta-row p,
+  .analytics-meta-row strong {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .analytics-card .chart-surface {
+    min-height: clamp(110px, 18dvh, 155px);
+    border-radius: 10px;
+  }
+
+  .forecast-note {
+    min-height: 0;
+    padding: 8px;
+    border-width: 2px;
+    font-size: 12px !important;
+    line-height: 1.3;
+  }
+
   .fuel-selected-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+    padding: 7px;
+    gap: 4px 8px;
   }
 
   .fuel-selected-summary strong {
@@ -510,6 +547,7 @@
   .fuel-selected-summary span {
     white-space: normal;
     overflow-wrap: anywhere;
+    font-size: 11px;
   }
 
   .map-page {
@@ -704,21 +742,35 @@
   }
 
   .station-table tbody tr {
-    display: block;
-    margin-bottom: 10px;
-    padding: 6px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name price" "address address" "updated updated";
+    gap: 4px 8px;
+    margin: 0;
+    padding: 9px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--soft-border);
+    border-radius: 0;
+    background: none;
+  }
+
+  .station-table tbody {
+    overflow: hidden;
     border: 1px solid var(--soft-border);
     border-radius: 12px;
     background: rgba(255, 248, 238, 0.78);
   }
 
+  .station-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
   .station-table td,
   .station-table td:first-child,
   .station-table td:last-child {
-    display: grid;
-    grid-template-columns: 65px minmax(0, 1fr);
-    gap: 8px;
-    padding: 8px 0;
+    display: block;
+    min-width: 0;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: none;
@@ -726,20 +778,79 @@
   }
 
   .station-table td::before {
-    content: attr(data-label);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
+    content: none;
   }
 
   .station-table td + td {
-    border-top: 1px solid var(--soft-border);
+    border-top: 0;
+  }
+
+  .station-name-cell {
+    grid-area: name;
+  }
+
+  .station-table .station-name-cell strong {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .station-table .station-name-cell span {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .station-location-cell {
+    grid-area: address;
+  }
+
+  .station-table .station-price-cell {
+    grid-area: price;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .station-table .station-updated-cell {
+    grid-area: updated;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .station-table .station-updated-cell::before {
+    content: "Updated ";
   }
 
   .station-address-cell {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     gap: 6px;
+  }
+
+  .station-address-cell > span {
+    flex: 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .station-address-cell .table-map-button {
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 4px 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .station-address-cell .table-map-button span {
+    margin: 0;
+    color: inherit;
+    font-size: 12px;
+  }
+
+  .station-address-cell .table-map-button svg {
+    width: 14px;
+    height: 14px;
   }
 
   .page-container:has(.analytics-page) {
@@ -756,28 +867,50 @@
 
   .history-range-button,
   .history-reset-button {
-    height: 40px;
+    height: 28px;
     min-width: 0;
+    font-size: 12px;
+    padding: 3px;
   }
 
   .history-reset-button {
-    width: 40px;
+    width: 28px;
+  }
+
+  .history-reset-button svg {
+    width: 15px;
+    height: 15px;
   }
 
   .fuel-update-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 0;
+    gap: 4px;
   }
 
   .fuel-update-list li {
-    grid-template-rows: 40px auto;
+    grid-template-rows: 28px auto;
+    gap: 2px;
   }
 
   .fuel-legend-button {
-    height: 40px;
+    height: 28px;
+    padding: 3px;
+    gap: 4px;
   }
 
   .fuel-legend-button strong {
     white-space: normal;
+    font-size: 10.5px;
+  }
+
+  .fuel-update-list li > span:last-child {
+    font-size: 10px;
+  }
+
+  .fuel-swatch {
+    width: 12px;
+    flex-shrink: 0;
   }
 
   .chart-date-grid {
