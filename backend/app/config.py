@@ -1,4 +1,6 @@
-from pydantic import Field
+from urllib.parse import urlsplit
+
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,12 +43,30 @@ class Settings(BaseSettings):
 
     @property
     def secure_cookies(self) -> bool:
-        return self.frontend_url.startswith("https://")
+        return urlsplit(self.frontend_url).scheme == "https"
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        hide_input_in_errors=True,
     )
+
+    @model_validator(mode='after')
+    def validate_cloud_security(self):
+        if self.environment.lower().startswith(('production', 'oracle-cloud')):
+            frontend = urlsplit(self.frontend_url)
+            callback = urlsplit(self.google_redirect_uri)
+            if (frontend.scheme != 'https' or not frontend.netloc or frontend.username
+                    or frontend.path not in ('', '/') or frontend.query or frontend.fragment):
+                raise ValueError('Production FRONTEND_URL must be an HTTPS origin.')
+            if (callback.scheme != 'https' or not callback.netloc or callback.username
+                    or callback.path != '/api/auth/google/callback' or callback.query or callback.fragment):
+                raise ValueError('Production Google callback must use HTTPS and the auth callback path.')
+            if not self.google_client_id or not self.google_client_secret or len(self.session_secret) < 32:
+                raise ValueError('Production requires Google credentials and a random SESSION_SECRET of at least 32 characters.')
+            if self.frontend_url.rstrip('/') not in self.cors_origin_list or any(not o.startswith('https://') for o in self.cors_origin_list):
+                raise ValueError('Production CORS must include the frontend and allow HTTPS origins only.')
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

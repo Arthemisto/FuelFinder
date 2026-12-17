@@ -1,5 +1,29 @@
 # FuelFinder automated checks
 
+## Security hardening (2026-12-18)
+
+- Local Oracle application password rotated; authentication with the disclosed
+  historical password was rejected. Existing oradata and seven table counts
+  were preserved; Oracle ports 1521/5500 now bind to 127.0.0.1 only.
+- Backend: 46 tests passed on local Oracle, including new quota, forwarding
+  spoof resistance, bounded limiter memory, query-free logs and production
+  configuration tests. SQLite container: 43 passed, 3 Oracle-only skipped.
+- Frontend: 13 tests, production build, three SEO checks and ESLint passed.
+- Secret guard: two regression tests passed, including index-vs-working-tree
+  scanning and output redaction. Working-tree and staged scans passed. The
+  local pre-commit hook is enabled; CI workflow was added separately.
+- Docker backend ran as UID 10001. SQLite writes and preference/session
+  persistence across a restart were checked under that UID. Oracle account
+  persistence and logout were also verified using the isolated smoke account.
+- Real HTTP checks verified security headers on success/error/API responses,
+  HTTP 429 after the geocoding budget, and no query probe in either container's
+  new logs. The quota check used invalid whitespace to avoid provider credits.
+- Browser check with CSP: existing account/preferences loaded, 25 Leaflet
+  markers and 10 OSM tiles loaded, no console errors/warnings were observed.
+- No live cloud deployment or Wallet contents were accessed. Actual cloud
+  HTTPS/OAuth, Wallet file access for UID 10001 and mTLS require deployment
+  verification. See SECURITY.md for limiter/proxy/scanner limitations.
+
 ## Latest verified scope
 
 Latest database check: **39 passed** with local Oracle XE 21c selected via

@@ -2,3 +2,13 @@ node_modules/
 dist/
 .env*
 .git/
+**/[Ww]allet*/
+**/[Ww]allet*.zip
+**/[Ww]allet*.7z
+*.pem
+*.key
+*.p12
+*.pfx
+*.sso
+*credentials*.json
+*secrets*.json

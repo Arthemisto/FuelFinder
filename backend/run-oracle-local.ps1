@@ -13,6 +13,6 @@ url = make_url(settings.database_url)
 if url.get_backend_name() != 'oracle' or url.host not in ('localhost', '127.0.0.1'):
     raise SystemExit('Refusing to run: .env.oracle.local must target a local Oracle instance.')
 import uvicorn
-uvicorn.run('app.main:app', host='127.0.0.1', port=8000)
+uvicorn.run('app.main:app', host='127.0.0.1', port=8000, proxy_headers=False)
 '@
 exit $LASTEXITCODE

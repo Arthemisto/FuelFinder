@@ -25,7 +25,9 @@ credentials and refuses cloud URLs or an unexpected data volume.
   settings in backend/app/config.py.
 - Limits use bounded in-memory state per process, not Redis. A proxy can group
   multiple users under one peer address; arbitrary X-Forwarded-For is not
-  trusted. Global geocoding quota protects provider usage in the single-worker
+  trusted. Docker/local launchers disable Uvicorn proxy-header parsing;
+  OAuth callback and Secure cookies use explicit URL settings instead.
+  Global geocoding quota protects provider usage in the single-worker
   deployment. Multiple workers/replicas need a shared quota store and explicit
   trusted-proxy configuration before scaling.
 - Docker Uvicorn access logging is disabled. Other Uvicorn launches strip the
@@ -38,3 +40,46 @@ credentials and refuses cloud URLs or an unexpected data volume.
   OSM tile images; inline styles remain allowed for Leaflet and charts.
   OAuth uses normal top-level navigation, not a Google iframe or browser SDK.
   HSTS remains at the HTTPS Caddy edge; local HTTP is intentionally unchanged.
+
+## Secret guard
+
+Run `backend/.venv/Scripts/python.exe tools/scan_secrets.py` on Windows, or
+`python3 tools/scan_secrets.py` on Linux. `--staged` reads index blobs, so an
+unstaged replacement cannot hide a staged secret. Reports contain only paths,
+line numbers and rule names. Enable the local hook with:
+
+```
+git config --local core.hooksPath .githooks
+```
+
+The Secret guard GitHub Actions workflow scans the checked-out tracked tree
+on push/PR using read-only permissions and a pinned checkout action. The guard
+blocks secret/Wallet filenames, provider-shaped tokens, private keys, literal
+secret assignments and URL passwords; examples use explicit placeholders.
+It is a heuristic guard, not a complete entropy scanner or full history audit.
+Old history is intentionally retained; rotation invalidates the disclosed
+local password. No force push is required. Existing CI permissions/settings
+can prevent workflow execution; inspect the run after pushing.
+
+## Cloud preparation (no server changes performed)
+
+Use `.env.compose.example` as a template, never overwrite a configured server
+profile blindly. Fill Google credentials, Geoapify key, a randomly generated
+SESSION_SECRET (at least 32 characters), Oracle DSN and Wallet credentials.
+The sample uses HTTPS frontend/callback/CORS URLs for the project domain.
+Register the exact callback with Google and verify Caddy's certificate/HSTS.
+
+For `production*` / `oracle-cloud*` environments the backend rejects HTTP
+origins/callbacks, missing OAuth credentials, short session secrets and insecure
+CORS settings. Local SQLite/Oracle HTTP configurations remain supported.
+
+The backend UID 10001 must be able to read/traverse the Wallet's read-only
+mount. Use a narrowly scoped ACL/group on the server, not world-readable files;
+this deployment permission cannot be inferred or changed from the repository.
+For Linux SQLite bind mounts grant UID 10001 write/traverse access to the data
+directory (including journals), retaining host-user access. Windows bind-mount
+writes and session persistence were verified under UID 10001.
+
+Cloud runtime, Wallet handshake, Cloudflare settings and trusted client-IP
+forwarding still require deployment verification. No live cloud environment,
+wallet contents, cloud passwords or historical Git objects were modified.

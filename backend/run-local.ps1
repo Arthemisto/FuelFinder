@@ -9,5 +9,5 @@ if (-not (Test-Path $python)) {
 $env:DATABASE_URL = 'sqlite:///' + (Join-Path $PSScriptRoot 'data\fuelfinder.db').Replace('\', '/')
 $env:ENVIRONMENT = 'local'
 $env:CORS_ORIGINS = 'http://localhost:5173,http://127.0.0.1:5173'
-& $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+& $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 exit $LASTEXITCODE

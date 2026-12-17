@@ -14,6 +14,9 @@ desktop.ini
 .DS_Store
 
 # env files
+.env.*
+!.env.example
+!.env.*.example
 .env
 .env.local
 backend/.env.oracle.local
@@ -42,3 +45,23 @@ today_plan.md
 OCI_RESTART_RUNBOOK.md
 DEPLOYMENT_REPORT_NOTES.md
 mdnotes/
+
+# Oracle Wallets, private keys and secret exports (never commit these).
+**/[Ww]allet*/
+**/[Ww]allet*.zip
+**/[Ww]allet*.7z
+**/cwallet.sso
+**/ewallet.*
+**/tnsnames.ora
+**/sqlnet.ora
+*.pem
+*.key
+*.p12
+*.pfx
+*.sso
+*.jks
+*.keystore
+*credentials*.json
+*secrets*.json
+*.env.bak
+*.env.backup
