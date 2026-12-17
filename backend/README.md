@@ -1,6 +1,28 @@
 # FuelFinder Backend Runbook
 
-## Purpose
+## Local SQLite launch (Windows)
+
+From `backend/`, prepare a virtual environment with a standard Windows Python:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Run `powershell -ExecutionPolicy Bypass -File .\run-local.ps1` from `backend/`.
+This uses the existing SQLite database and overrides Oracle settings only for
+the current process; `backend/.env` remains unchanged.
+
+In a second terminal, from `frontend/`, run:
+
+```powershell
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open `http://127.0.0.1:5173`. The API is at `http://127.0.0.1:8000`;
+verify database connectivity at `http://127.0.0.1:8000/api/status`.
+
+## Database modes
 
 This runbook is the short operational guide for running the FuelFinder backend
 locally with SQLite, local Oracle Docker, or Oracle Autonomous Database.
