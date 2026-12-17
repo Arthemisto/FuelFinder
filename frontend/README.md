@@ -1,226 +1,101 @@
 # FuelFinder Frontend
 
-FuelFinder frontend is a React + TypeScript + Vite application.
+React 19, TypeScript, Vite, Leaflet/react-leaflet and Lucide. Prices and forecasts
+are demo data. For server/Docker setup see [Backend](../backend/README.md);
+for storage see [Database](../DATABASE.md).
 
-It provides the user interface for:
-- nearby fuel station search;
-- ranked search results;
-- interactive map view;
-- fuel price history and forecast analytics;
-- all stations list with filters.
+## Development
 
-## Address search
-
-Set `GEOAPIFY_API_KEY` in `backend/.env` (or `.env.compose` for Docker)
-and restart the backend. The key stays on the server.
-Enter an address in Latvia, click **Find address**, select a match, then
-click **Find stations**. Editing the address clears its previous coordinates.
-Enter searches addresses until a location is selected, then searches stations.
-The interface includes Geoapify and OpenStreetMap attribution and handles empty
-results, provider errors, and location timeouts. Requests are sent only after
-an explicit action, not on each keystroke.
-
-## URL navigation
-
-Sections use `/search`, `/results`, `/map`, `/analytics` and `/stations`.
-The root `/` also opens Search. Navigation uses real links plus the browser
-History API; Back/Forward, direct links and opening a section in a new tab work.
-Each section updates the document title.
-
-A submitted search is encoded as `lat`, `lon`, `radius`, `fuel`, `location` query
-parameters. Map selection also uses `station`. Reloading results/map repeats
-the corresponding API query. Back from Results restores the submitted Search
-form. Explicit URL choices take precedence over account defaults; loading a
-link does not overwrite saved preferences. Changing a choice still autosaves
-for signed-in users.
-
-Coordinates and the address label are visible in search links; copy/share them
-only when intended. They are not stored in localStorage. Invalid search values
-show an error; unknown paths show a client-side not-found screen. This SPA
-fallback in Vite development does not return an HTTP 404. Production generates
-HTML for all five sections, and Nginx serves those files, returning a real HTTP
-404 with `404.html` for unknown paths.
-
-Run URL validation tests with `npm.cmd test` (Node 24, no extra test packages).
-
-## SEO build
-
-`npm.cmd run build` generates each route's static public overview and metadata,
-plus `robots.txt`, `sitemap.xml` and `404.html`. React replaces the overview with
-the interactive app when JavaScript loads; this is static HTML plus CSR, not
-full server-side rendering of station data. See [SEO.md](../SEO.md).
-
-Set public `VITE_SITE_URL` in the build environment or `frontend/.env.local`
-when changing the deployment domain. The default matches `deploy/Caddyfile`.
-Docker also accepts a `VITE_SITE_URL` build argument. Rebuild after changing it.
-Run `npm.cmd run test:seo` after building to inspect generated HTML artifacts.
-
-## Responsive layout — first redesign
-
-At widths up to 1100 px the app keeps a viewport-height shell. Database and
-account panels sit side by side under the header and collapse independently.
-The header and active section banner have no expand/collapse actions. The other
-sections always use a compact segmented bar on small screens. Short screens
-start with the account/status panels collapsed; switching to a short screen
-collapses those two panels automatically.
-
-Only the work panel scrolls. Mobile Search has an action toolbar, radius/fuel
-selectors and a collapsible address panel. Account choices still autosave.
-Phone station tables use labelled cards; tablet results use two columns.
-On small screens Analytics has sticky History / Forecast buttons and shows
-only the selected panel, preserving history filters when switching. Desktop
-still shows both panels side by side. Opening Find address clears the input,
-old matches and coordinates, focuses the field and shows `Enter street`.
-Landscape phones use side-by-side selectors.
-Use current location closes the address panel immediately. Mobile analytics
-uses smaller controls, a compact chart/legend and a denser history card. The
-phone station directory is a continuous list with name/price, address/Map and
-update date instead of repeated field labels in tall cards.
-This is the first design iteration based on the owner's mockups; further visual
-refinements are pending.
-
-## Local Development
-
-Signed-in users' fuel type and radius load from the backend when Search opens
-and save automatically on change. Controls briefly disable while saving to
-avoid overlapping writes. Failed saves show a retry action; guest search still
-works without storing account preferences. Logout clears account UI state;
-preferences in the DB are restored on the next login.
-
-Install dependencies:
+Node 24 is used by the Docker builder. From `frontend/`:
 
 ```powershell
-npm install
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-Run Vite dev server:
+Open `http://127.0.0.1:5173/search`. By default the development API is
+`http://127.0.0.1:8000`. `VITE_API_BASE_URL` overrides it; an empty value uses
+same-origin `/api/` requests. Vite settings are public: never put credentials
+in a `VITE_*` variable. Use 127.0.0.1 consistently during local Google login.
+
+## Features and navigation
+
+- `/search`: default Riga center, browser location or explicit address lookup;
+  choose a Geoapify match before searching. Editing an address clears its old
+  coordinates. Geoapify is called by the backend, not with a browser API key.
+- `/results`: Cheapest / Nearest / Best value, station Map and Directions.
+- `/map`: Leaflet markers/popups and OpenStreetMap tiles/attribution.
+- `/analytics`: price history and demo forecasts.
+- `/stations`: station directory with filters.
+- Google account: saved fuel/radius, loading/saving/error feedback and logout.
+  Guest search works without storing account preferences.
+
+Real links and the History API support Back/Forward, reload and deep links.
+Search URLs encode `lat`, `lon`, `radius`, `fuel`, `location`; map selection
+also uses `station`. URL choices take priority over account defaults and do
+not overwrite saved preferences merely by opening a link. Address/coordinates
+are visible in shared URLs; noindex does not make them private.
+
+## Responsive layout and accessibility
+
+CSS Grid, Flexbox and media queries at 1100, 600 and 360 px adapt the layout;
+short landscape screens have additional rules. A dynamic-viewport shell keeps
+long content inside the working panel. Account/database panels collapse
+independently; header and section title are not layout toggles.
+
+Mobile uses compact navigation, station/result cards and History / Forecast
+switching. Find address opens an empty focused input with `Enter street`;
+Use current location closes that panel. Standard buttons/links/labels,
+visible focus styles and ARIA state/labels provide basic accessibility.
+Full WCAG contrast and keyboard-only audits have not been completed.
+
+## Rendering and SEO
+
+`npm run build` runs TypeScript, Vite and `scripts/build-seo.mjs`. It generates
+route HTML, `404.html`, `robots.txt` and `sitemap.xml` under `dist/`.
+Public introduction HTML exists before JavaScript; React replaces it with CSR.
+This is not server-rendered station/account data or React hydration.
+
+`VITE_SITE_URL` is a public build-time HTTP(S) origin without path/query or
+credentials. Default: `https://fuelfinder.arthemisto.win`, matching Caddy.
+Rebuild after changing it. Docker local builds use `http://127.0.0.1:8080`.
+
+Each section has title/description, canonical and social metadata. Search has
+WebSite JSON-LD. Sitemap includes Search, Map, Analytics and Stations; Results,
+query URLs and errors use noindex. Canonical/social URLs omit search values.
+Nginx redirects `/` to `/search`, serves route HTML and returns real HTTP 404
+for unknown routes. Vite's development fallback is different. Robots/sitemap
+are generated build artifacts, not Vite development endpoints. Social preview
+artwork and actual public indexing/ranking have not been verified.
+
+## Production browser security
+
+The Docker image builds static assets with Node and serves them using Nginx.
+`BACKEND_UPSTREAM=backend:8000` controls its API proxy. Nginx sets CSP, nosniff,
+DENY framing, Referrer-Policy and Permissions-Policy on success/error/API
+responses. CSP permits same-origin scripts/API and OSM tile images; inline
+styles remain necessary for Leaflet/charts. Google login is a top-level
+redirect, not a Google iframe/SDK. HSTS is configured at the HTTPS Caddy edge.
+API requests time out after 15 seconds, including body reading.
+
+## Tests and validation
+
+From `frontend/`, build before inspecting SEO artifacts:
 
 ```powershell
-npm run dev
-```
-
-Default local URL:
-
-```text
-http://localhost:5173
-```
-
-In dev mode the frontend uses Vite and reads API configuration from frontend
-environment variables when needed.
-
-## Production Build
-
-Build static frontend files:
-
-```powershell
+npm test
 npm run build
+npm run test:seo
+npm run lint
 ```
 
-Build output:
+Latest verified security version: 13 Node tests passed, three SEO artifact
+checks passed; production build and ESLint passed. Tests cover routing,
+search/URL validation, timeout/recovery, metadata, canonical URLs and JSON-LD.
 
-```text
-frontend/dist/
-```
-
-## Docker Image
-
-The frontend Docker image builds the Vite app and serves `dist/` with Nginx.
-
-Build image:
-
-```powershell
-docker build -t fuelfinder-frontend ./frontend
-```
-
-Run image manually against a backend running on the host machine:
-
-```powershell
-docker run --rm --name fuelfinder-frontend-local -p 8080:80 `
-  -e BACKEND_UPSTREAM="host.docker.internal:8000" `
-  fuelfinder-frontend
-```
-
-Open:
-
-```text
-http://127.0.0.1:8080
-```
-
-## API Proxy
-
-Production frontend uses relative API calls:
-
-```text
-/api/...
-```
-
-Nginx proxies these requests to the backend through:
-
-```text
-BACKEND_UPSTREAM
-```
-
-This keeps the browser on one origin and avoids hardcoding backend URLs into the
-compiled frontend bundle.
-
-## Docker Compose
-
-From the project root, Docker Compose starts:
-- frontend container;
-- backend container;
-- Oracle Docker or Oracle Autonomous Database through backend configuration.
-
-Run:
-
-```powershell
-docker compose --env-file .env.compose up --build
-```
-
-Open:
-
-```text
-http://127.0.0.1:8080
-```
-
-Quick API smoke check through Nginx:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8080/api/status
-```
-
-## HTTPS Deployment
-
-The verified public deployment uses:
-
-```text
-https://fuelfinder.duckdns.org
-```
-
-Deployment flow:
-
-```text
-Browser
-  -> Caddy HTTPS proxy on OCI VM
-  -> frontend Nginx container on host port 8080
-  -> /api proxy to backend container
-  -> Oracle Autonomous Database
-```
-
-The Caddy config is stored in:
-
-```text
-deploy/Caddyfile
-```
-
-Browser geolocation requires HTTPS on public deployments. The HTTPS deployment
-therefore supports `Use current location`, while plain `http://<public-ip>` does
-not.
-
-## Current UI Notes
-
-- Search starts from the locked default center `Riga, Latvia`.
-- `Use current location` can replace the default coordinates when browser
-  geolocation is allowed over HTTPS.
-- Results and station lists display backend `recorded_at` price timestamps.
-- Analytics history filtering is handled on the frontend.
-- Forecast data is marked as demo algorithm output, not a real market promise.
+Manual checks previously covered 320x568, 390x844, 768x1024, 1366x900 and
+landscape layouts: compact lists, address behavior, internal scrolling,
+History/Forecast and navigation. The full viewport matrix was not repeated
+after security hardening. With CSP enabled, the existing account/preferences,
+25 markers and OSM tiles loaded without observed console errors/warnings.
+These checks do not constitute exhaustive device/browser testing.
