@@ -26,6 +26,19 @@ class Settings(BaseSettings):
         default="",
         validation_alias="GEOAPIFY_API_KEY",
     )
+    google_client_id: str = Field(default="", validation_alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", validation_alias="GOOGLE_CLIENT_SECRET")
+    google_redirect_uri: str = Field(
+        default="http://127.0.0.1:8000/api/auth/google/callback",
+        validation_alias="GOOGLE_REDIRECT_URI",
+    )
+    frontend_url: str = Field(default="http://127.0.0.1:5173", validation_alias="FRONTEND_URL")
+    session_secret: str = Field(default="", validation_alias="SESSION_SECRET")
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.frontend_url.startswith("https://")
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -105,6 +105,29 @@
 
 /* Status panel */
 
+.account-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-action {
+  display: inline-block;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1px solid var(--accent-dark);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel);
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-action:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+
 .status-panel {
   min-height: 128px;
   padding: 22px 24px;

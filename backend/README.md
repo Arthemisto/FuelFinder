@@ -1,5 +1,49 @@
 # FuelFinder Backend Runbook
 
+## Google sign-in and sessions
+
+Install requirements, then configure the following in the untracked `backend/.env`:
+
+```env
+GOOGLE_CLIENT_ID=your_client_id
+GOOGLE_CLIENT_SECRET=your_client_secret
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8000/api/auth/google/callback
+FRONTEND_URL=http://127.0.0.1:5173
+SESSION_SECRET=your_random_signing_key
+```
+
+Generate the signing key once with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+Register the exact callback URI in Google Auth Platform (Web application client).
+Use the same hostname (`127.0.0.1`) for frontend and backend during local tests.
+Restart the backend after changing configuration.
+
+The app requests only `openid email profile`. Authlib handles OAuth state, PKCE
+and ID token/nonce validation. Users are identified by Google's stable `sub`,
+not by email. Google access and refresh tokens are not stored.
+
+Startup creates only missing `app_users` and `user_sessions` tables; existing
+fuel data is preserved. Session cookies are HttpOnly, SameSite=Lax, scoped to
+`/api`, and expire after seven days. Only a SHA-256 hash of each random session
+token is stored in the DB. Login rotates the current session; POST logout
+invalidates it server-side and checks the frontend Origin. Expired sessions are
+rejected and cleaned up on subsequent successful logins.
+
+For Docker, put these settings in `.env.compose`. For HTTPS deployment set both
+URLs to the public HTTPS domain and register that callback in Google Console;
+Secure cookies are enabled when FRONTEND_URL uses HTTPS. Keep SESSION_SECRET
+stable across backend instances and restarts. Account preferences are not yet
+implemented.
+
+Endpoints: GET `/api/auth/google/login`, GET `/api/auth/google/callback`,
+GET `/api/auth/me`, POST `/api/auth/logout`.
+
+Isolated checks (no Google calls or production database writes):
+`python -m pytest tests/test_auth_sessions.py -q`.
+
+Manual smoke test: sign in, verify your name, reload to verify the session,
+sign out, and reload again to verify guest mode. Cancelled or invalid OAuth
+callbacks return to the frontend with a friendly error.
+
 ## Local SQLite launch (Windows)
 
 From `backend/`, prepare a virtual environment with a standard Windows Python:

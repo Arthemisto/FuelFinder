@@ -1,5 +1,8 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
 from app.routes.analytics_routes import router as analytics_router
@@ -9,11 +12,34 @@ from app.routes.search_routes import router as search_router
 from app.routes.station_routes import router as station_router
 from app.routes.status_routes import router as status_router
 from app.routes.geocoding_routes import router as geocoding_router
+from app.routes.auth_routes import router as auth_router
+from app.database import engine
+from app.models.user_model import User, UserSession
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    User.__table__.create(bind=engine, checkfirst=True)
+    UserSession.__table__.create(bind=engine, checkfirst=True)
+    yield
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
+    lifespan=lifespan,
 )
+
+# Temporary signed cookie for OAuth state/nonce; login sessions live in the DB.
+if settings.session_secret:
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret,
+        session_cookie="fuelfinder_oauth",
+        max_age=600,
+        same_site="lax",
+        https_only=settings.secure_cookies,
+        path="/api/auth",
+    )
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,3 +56,4 @@ app.include_router(station_router)
 app.include_router(search_router)
 app.include_router(analytics_router)
 app.include_router(geocoding_router)
+app.include_router(auth_router)
