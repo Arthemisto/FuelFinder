@@ -9,6 +9,17 @@ It provides the user interface for:
 - fuel price history and forecast analytics;
 - all stations list with filters.
 
+## Address search
+
+Set `GEOAPIFY_API_KEY` in `backend/.env` (or `.env.compose` for Docker)
+and restart the backend. The key stays on the server.
+Enter an address in Latvia, click **Find address**, select a match, then
+click **Find stations**. Editing the address clears its previous coordinates.
+Enter searches addresses until a location is selected, then searches stations.
+The interface includes Geoapify and OpenStreetMap attribution and handles empty
+results, provider errors, and location timeouts. Requests are sent only after
+an explicit action, not on each keystroke.
+
 ## Local Development
 
 Install dependencies:

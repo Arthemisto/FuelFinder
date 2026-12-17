@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
-import { getFuelTypes } from '../api/fuelFinderApi'
+import { getFuelTypes, searchAddresses, type GeocodingResult } from '../api/fuelFinderApi'
 import type { SearchRequest } from '../types/search'
 import type { FuelType } from '../types/station'
 
@@ -31,8 +31,11 @@ export function SearchPage({ onSearch }: SearchPageProps) {
   const [fuelTypeOptions, setFuelTypeOptions] = useState(
     fallbackFuelTypeOptions,
   )
-  const [coordinates, setCoordinates] = useState(defaultCoordinates)
+  const [coordinates, setCoordinates] = useState<typeof defaultCoordinates | null>(defaultCoordinates)
   const [locationStatus, setLocationStatus] = useState(defaultLocationStatus)
+  const [addressResults, setAddressResults] = useState<GeocodingResult[]>([])
+  const [isLocating, setIsLocating] = useState(false)
+  const [locationError, setLocationError] = useState<string | null>(null)
 
   useEffect(() => {
     const loadFuelTypes = async () => {
@@ -54,6 +57,7 @@ export function SearchPage({ onSearch }: SearchPageProps) {
   }, [])
 
   const handleSearch = () => {
+    if (!coordinates || isLocating) return
     onSearch({
       location,
       radiusKm,
@@ -63,7 +67,51 @@ export function SearchPage({ onSearch }: SearchPageProps) {
     })
   }
 
+  const handleAddressSearch = async () => {
+    if (isLocating) return
+    const query = location.trim()
+    setLocationError(null)
+    setAddressResults([])
+
+    if (query.length < 3) {
+      setLocationError('Enter at least 3 characters to search for an address.')
+      return
+    }
+
+    setIsLocating(true)
+    setLocationStatus('Searching for addresses in Latvia...')
+    try {
+      const results = await searchAddresses(query)
+      setAddressResults(results)
+      setLocationStatus(results.length
+        ? 'Select an address below to use it as your search center.'
+        : 'No addresses found. Try adding a street number and city.')
+    } catch (error) {
+      setLocationError(error instanceof Error ? error.message : 'Address search failed. Please try again.')
+      setLocationStatus('Try another address or use your current location.')
+    } finally {
+      setIsLocating(false)
+    }
+  }
+
+  const handleSelectAddress = (address: GeocodingResult) => {
+    setLocation(address.label)
+    setCoordinates({ latitude: address.latitude, longitude: address.longitude })
+    setAddressResults([])
+    setLocationError(null)
+    setLocationStatus('Address selected. You can now find stations.')
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (coordinates) handleSearch()
+    else void handleAddressSearch()
+  }
+
   const handleUseCurrentLocation = () => {
+    if (isLocating) return
+    setAddressResults([])
+    setLocationError(null)
     if (!navigator.geolocation) {
       setCoordinates(defaultCoordinates)
       setLocation(defaultLocationLabel)
@@ -73,6 +121,7 @@ export function SearchPage({ onSearch }: SearchPageProps) {
       return
     }
 
+    setIsLocating(true)
     setLocationStatus('Requesting current location...')
 
     navigator.geolocation.getCurrentPosition(
@@ -83,14 +132,17 @@ export function SearchPage({ onSearch }: SearchPageProps) {
         setCoordinates({ latitude, longitude })
         setLocation(`Current location: ${latitude}, ${longitude}`)
         setLocationStatus('Current location selected.')
+        setIsLocating(false)
       },
       () => {
         setCoordinates(defaultCoordinates)
         setLocation(defaultLocationLabel)
         setLocationStatus(
-          'Location permission was denied. Default Riga center selected.',
+          'Current location unavailable. Default Riga center selected.',
         )
+        setIsLocating(false)
       },
+      { timeout: 10000 },
     )
   }
 
@@ -98,11 +150,44 @@ export function SearchPage({ onSearch }: SearchPageProps) {
     <section className="page-content search-page">
       <h1 className="sr-only">Find nearby fuel stations</h1>
 
-      <form className="search-form">
+      <form className="search-form" onSubmit={handleSubmit}>
         <label className="search-form-wide">
           Location
-          <input type="text" value={location} readOnly />
+          <input
+            type="text"
+            value={location}
+            maxLength={200}
+            disabled={isLocating}
+            placeholder="Street, house number, city in Latvia"
+            aria-describedby="location-status"
+            onChange={(event) => {
+              setLocation(event.target.value)
+              setCoordinates(null)
+              setAddressResults([])
+              setLocationError(null)
+              setLocationStatus('Find and select an address before searching for stations.')
+            }}
+          />
         </label>
+
+        <div className="address-search-controls search-form-wide">
+          <button type="button" className="secondary-action" disabled={isLocating || location.trim().length < 3} onClick={() => void handleAddressSearch()}>
+            {isLocating ? 'Locating...' : 'Find address'}
+          </button>
+          <p className="geocoding-attribution">
+            Address search powered by <a href="https://www.geoapify.com/">Geoapify</a>. Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+          </p>
+        </div>
+
+        {addressResults.length > 0 && (
+          <ul className="address-results search-form-wide" aria-label="Matching addresses">
+            {addressResults.map((address, index) => (
+              <li key={`${address.latitude}-${address.longitude}-${index}`}>
+                <button type="button" onClick={() => handleSelectAddress(address)}>{address.label}</button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <label>
           Radius
@@ -132,10 +217,11 @@ export function SearchPage({ onSearch }: SearchPageProps) {
           </select>
         </label>
 
-        <p className="location-status">{locationStatus}</p>
+        <p id="location-status" className="location-status" role="status">{locationStatus}</p>
+        {locationError && <p className="location-error search-form-wide" role="alert">{locationError}</p>}
 
         <div className="search-actions">
-          <button type="button" className="primary-action" onClick={handleSearch}>
+          <button type="submit" className="primary-action" disabled={!coordinates || isLocating}>
             Find stations
           </button>
 
@@ -143,6 +229,7 @@ export function SearchPage({ onSearch }: SearchPageProps) {
             type="button"
             className="secondary-action"
             onClick={handleUseCurrentLocation}
+            disabled={isLocating}
           >
             Use current location
           </button>

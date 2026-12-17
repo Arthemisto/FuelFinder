@@ -425,6 +425,59 @@
 
 /* Shared actions */
 
+.address-search-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.address-search-controls .geocoding-attribution {
+  font-size: 13px;
+}
+
+.geocoding-attribution a {
+  color: var(--accent-dark);
+}
+
+.address-results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.address-results button {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--soft-border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--panel);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.address-results button:hover {
+  border-color: var(--accent);
+  background: var(--panel-soft);
+}
+
+.search-page button:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+
+.search-page button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.search-page .location-error {
+  color: #962819;
+}
+
 .icon-action {
   display: inline-flex;
   align-items: center;

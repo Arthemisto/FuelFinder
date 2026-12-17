@@ -5,6 +5,30 @@ export type FuelTypeResponse = {
   is_active: boolean
 }
 
+export type GeocodingResult = {
+  label: string
+  latitude: number
+  longitude: number
+}
+
+export async function searchAddresses(text: string): Promise<GeocodingResult[]> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/geocoding/search${buildQueryString({ text })}`,
+  )
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(
+      typeof body?.detail === 'string'
+        ? body.detail
+        : 'Address search is unavailable. Please try again.',
+    )
+  }
+
+  const body: { results: GeocodingResult[] } = await response.json()
+  return body.results
+}
+
 export type StationFuelPriceResponse = {
   fuel_type_code: string
   fuel_type_label: string
