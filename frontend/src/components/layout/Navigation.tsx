@@ -4,8 +4,6 @@ import {
   MapPin,
   Search,
   TrendingUp,
-  ChevronDown,
-  ChevronUp,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -15,8 +13,6 @@ type NavigationProps = {
   activePage: PageName | null
   onPageChange: (page: PageName) => void
   pageHref: (page: PageName) => string
-  collapsed: boolean
-  onToggle: () => void
 }
 
 const navigationItems: { page: PageName; label: string; Icon: LucideIcon }[] = [
@@ -27,16 +23,13 @@ const navigationItems: { page: PageName; label: string; Icon: LucideIcon }[] = [
   { page: 'stations', label: 'All Stations', Icon: Fuel },
 ]
 
-export function Navigation({ activePage, onPageChange, pageHref, collapsed, onToggle }: NavigationProps) {
+export function Navigation({ activePage, onPageChange, pageHref }: NavigationProps) {
   const active = navigationItems.find((item) => item.page === activePage) ?? navigationItems[0]
   const ActiveIcon = active.Icon
   return (
-    <nav className="navigation" aria-label="Main navigation" data-collapsed={collapsed}>
+    <nav className="navigation" aria-label="Main navigation">
       <div className="mobile-active-nav">
         <span><ActiveIcon size={28} aria-hidden="true" />{active.label}</span>
-        <button type="button" className="nav-toggle" aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={!collapsed} aria-controls="navigation-items" onClick={onToggle}>
-          {collapsed ? <ChevronDown size={20} aria-hidden="true" /> : <ChevronUp size={20} aria-hidden="true" />}
-        </button>
       </div>
       <div id="navigation-items" className="navigation-items">
       {navigationItems.map(({ page, label, Icon }) => (

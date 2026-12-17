@@ -58,11 +58,11 @@ Run `npm.cmd run test:seo` after building to inspect generated HTML artifacts.
 ## Responsive layout — first redesign
 
 At widths up to 1100 px the app keeps a viewport-height shell. Database and
-account panels sit side by side under the header and collapse independently;
-the header toggle collapses/expands all panels and the navigation together.
-The active section is a large banner, with the remaining links in an expanded
-grid or compact segmented bar. Short screens start compact and switching to a
-short screen compacts the layout automatically.
+account panels sit side by side under the header and collapse independently.
+The header and active section banner have no expand/collapse actions. The other
+sections always use a compact segmented bar on small screens. Short screens
+start with the account/status panels collapsed; switching to a short screen
+collapses those two panels automatically.
 
 Only the work panel scrolls. Mobile Search has an action toolbar, radius/fuel
 selectors and a collapsible address panel. Account choices still autosave.

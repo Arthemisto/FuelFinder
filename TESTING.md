@@ -78,6 +78,12 @@ dependency; resolve that before claiming a successful full-suite run.
 
 ## Manual browser checks
 
+Responsive follow-up: header and active section banner no longer contain layout
+toggles; mobile navigation stays in its compact segmented bar. At 390x844,
+clicking the header and Search banner did not change panel state. Database and
+account still collapse independently; document dimensions remained 390x844.
+Production build and ESLint passed for this follow-up.
+
 Responsive redesign (first iteration): visually checked expanded and compact
 Search at 390x844, short-screen compact mode at 320x568, independent account /
 database / navigation toggles, opening the address panel and landscape Search

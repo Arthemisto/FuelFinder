@@ -22,13 +22,12 @@ export function AppLayout({
 }: AppLayoutProps) {
   const [collapsed, setCollapsed] = useState(() => {
     const compact = window.matchMedia('(max-width: 1100px) and (max-height: 700px)').matches
-    return { status: compact, account: compact, navigation: compact }
+    return { status: compact, account: compact }
   })
-  const compact = collapsed.status && collapsed.account && collapsed.navigation
   useEffect(() => {
     const shortScreen = window.matchMedia('(max-width: 1100px) and (max-height: 700px)')
     const handleResize = () => {
-      if (shortScreen.matches) setCollapsed({ status: true, account: true, navigation: true })
+      if (shortScreen.matches) setCollapsed({ status: true, account: true })
     }
     shortScreen.addEventListener('change', handleResize)
     return () => shortScreen.removeEventListener('change', handleResize)
@@ -37,16 +36,14 @@ export function AppLayout({
     setCollapsed((current) => ({ ...current, [panel]: !current[panel] }))
   }
   return (
-    <div className="app-shell" data-compact={compact}>
+    <div className="app-shell">
       <div className="top-row">
-        <Header compact={compact} onToggleCompact={() => {
-          setCollapsed({ status: !compact, account: !compact, navigation: !compact })
-        }} />
+        <Header />
         <CredentialsCard collapsed={collapsed.account} onToggle={() => togglePanel('account')} />
         <StatusPanel collapsed={collapsed.status} onToggle={() => togglePanel('status')} />
       </div>
 
-      <Navigation activePage={activePage} onPageChange={onPageChange} pageHref={pageHref} collapsed={collapsed.navigation} onToggle={() => togglePanel('navigation')} />
+      <Navigation activePage={activePage} onPageChange={onPageChange} pageHref={pageHref} />
 
       <PageContainer key={activePage ?? 'not-found'}>{children}</PageContainer>
     </div>
