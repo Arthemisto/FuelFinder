@@ -69,9 +69,12 @@ service without displaying Wallet contents, and creates Git-ignored
 `.env.adb.local`. It never overwrites an existing profile or connects/seeds a
 database. The file uses Docker Compose quoting/interpolation rules; consume
 its secrets through Compose rather than loading it with Python dotenv.
-Existing local profiles stay unchanged. The prepared profile targets a future
-separate stack on localhost ports 18000/18080 in local-adb-test mode; this is
-not a completed cloud deployment. Register its new callback before OAuth tests.
+Existing local profiles stay unchanged. `compose.adb.yml` defines a separate
+stack on localhost ports 18000/18080 in local-adb-test mode. Its backend image
+passed API tests against ADB after the demo transfer; the permanent application
+stack and public deployment remain pending. Register its new callback before
+OAuth tests. See `../DATABASE.md` for migration results and `../tools/verify_adb.sql`
+for SELECT-only database checks.
 
 After changing the FUELFINDER_APP password in Oracle, update only its local
 profile password without re-entering the Wallet password:

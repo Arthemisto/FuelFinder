@@ -91,6 +91,61 @@ mTLS handshake. Live cloud TLS/mTLS, certificate validity, database grants and
 network access rules are pending server verification. Local TCPS/mTLS was not
 configured by the application; actual Oracle channel encryption was not audited.
 
+## Autonomous Database 19c transfer
+
+The new ADB connection was verified as FUELFINDER_APP on Oracle 19.33 using the
+new Wallet and the private `.env.adb.local` Compose profile. This is separate
+from local Oracle/SQLite profiles. Bootstrap requires CREATE SESSION, CREATE
+TABLE and CREATE SEQUENCE: Identity columns create an implicit sequence. The
+initial CREATE TABLE attempt without CREATE SEQUENCE was rejected. After that
+privilege was granted, all seven tables were created and verified. Do not grant
+DBA, ANY privileges or broad roles.
+
+`compose.adb.yml` is a separate application stack on localhost ports 18000 and
+18080. Commands use `--env-file .env.adb.local -p fuelfinder-adb -f compose.adb.yml`.
+Register the localhost:18000 callback in Google before testing a new login.
+
+`tools/adb_data.py export-local` reads the local Oracle source in a read-only
+transaction and writes ignored `.local-data/adb-demo.json`. It exports only
+fuel_types, stations, station_fuel_types and price_records. Accounts, sessions,
+preferences and credentials are excluded. The source snapshot has 6 fuel types,
+25 stations, 88 links and 32,319 price rows. A fresh seed would produce 32,296
+price rows, so reseeding is not an exact migration of the existing dataset.
+
+Run the transfer tool explicitly in a one-off backend container, mounting the
+tool and snapshot read-only. Its commands are init-schema, import-demo and
+verify-demo. The cloud guard requires the explicit ADB test profile, username
+FUELFINDER_APP and Oracle 19. Schema creation uses checkfirst without drops.
+Import accepts an empty target or a fully matching prior transfer only; other
+existing data stop the operation. Inserts preserve IDs/FKs in one transaction.
+After committing, separate Oracle DDL advances Identity generators. That DDL
+commits implicitly; a matching import can be rerun to repair generators.
+
+Verification compares sorted rows using a canonical digest; floating-point
+values are normalized to 12 significant digits to tolerate representation
+differences. Primary/foreign/unique constraints, explicit indexes and Identity
+columns are checked separately. Do not run seed as part of this transfer.
+
+The completed transfer contains 25 stations, 6 fuel types, 88 station/fuel links
+and 32,319 price records. The three account/session/preference tables are empty;
+personal records were not transferred. All 52 constraints are enabled and
+validated, all 14 indexes are valid, five Identity columns exist, and the four
+core relationship checks found zero orphan rows. Identity generators for the
+four imported tables were advanced after import. The target canonical digest
+matched the local snapshot.
+
+Run the SELECT-only checks in `tools/verify_adb.sql` in Database Actions as
+ADMIN or FUELFINDER_APP. The script checks counts, constraints, indexes, Identity
+columns, core relationships and a public station sample without reading tokens.
+
+Validation against the ADB Docker backend image: 43 backend tests passed and
+three guarded local-Oracle integration tests were skipped. Core API/search/
+analytics checks used ADB; account tests use isolated SQLite and mocked Google,
+so this does not verify a real Google login against ADB. Three transfer helper
+tests passed, covering exact/resumable import, refusal to overwrite conflicting
+data and rejection of a modified snapshot. The permanent ADB application stack,
+public Tunnel and its new Google callback have not yet been validated.
+
 ## Verification
 
 From repository root, Docker Desktop and the selected local DB must be running:
@@ -110,4 +165,5 @@ Latest security results: 46 tests passed against Oracle; SQLite container had
 preference/session persistence, expiration, logout/replay denial and isolation.
 Fuel counts stayed unchanged. Password rotation and Oracle container migration
 preserved all seven table counts. Local Oracle stop/start recovered the API
-without restarting backend. Cloud runtime remains unverified.
+without restarting backend. ADB schema, demo transfer and backend API tests were
+verified as described above; public deployment remains pending.

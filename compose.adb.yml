@@ -1,0 +1,45 @@
+# Separate local application / Autonomous Database stack. No local DB container.
+services:
+  backend:
+    build: ./backend
+    image: fuelfinder-backend:2026-adb
+    env_file: .env.adb.local
+    ports:
+      - "127.0.0.1:18000:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ${ORACLE_WALLET_HOST_PATH:?Set new Wallet directory}
+        target: /opt/oracle/wallet
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, python, -c, "import json,urllib.request; s=json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/status',timeout=5)); raise SystemExit(0 if s.get('databaseStatus')=='connected' else 1)"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 30s
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_SITE_URL: ${FRONTEND_URL:-http://localhost:18080}
+    image: fuelfinder-frontend:2026-adb
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+    ports:
+      - "127.0.0.1:18080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/search]
+      interval: 10s
+      timeout: 5s
+      retries: 12
