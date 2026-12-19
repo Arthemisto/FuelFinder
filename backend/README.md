@@ -56,6 +56,23 @@ Google, Geoapify and map tiles; initial builds download dependencies/images.
 
 ## Configuration and API
 
+For isolated local-Docker/Autonomous Database 19c preparation, place the new
+Wallet outside the repository at `~/.fuelfinder/wallets/FUELFINDER-19c`, then
+run from the repository root in an interactive PowerShell:
+
+```powershell
+.\backend\.venv\Scripts\python.exe tools\prepare_adb_local.py
+```
+
+It asks privately for the FUELFINDER_APP and Wallet passwords, selects the LOW
+service without displaying Wallet contents, and creates Git-ignored
+`.env.adb.local`. It never overwrites an existing profile or connects/seeds a
+database. The file uses Docker Compose quoting/interpolation rules; consume
+its secrets through Compose rather than loading it with Python dotenv.
+Existing local profiles stay unchanged. The prepared profile targets a future
+separate stack on localhost ports 18000/18080 in local-adb-test mode; this is
+not a completed cloud deployment. Register its new callback before OAuth tests.
+
 | Settings | Purpose |
 | --- | --- |
 | DATABASE_URL, ENVIRONMENT | Selected database/mode |
