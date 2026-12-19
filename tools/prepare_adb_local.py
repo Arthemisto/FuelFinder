@@ -1,6 +1,7 @@
 """Prepare an ignored local-Docker/ADB profile with hidden password prompts.
 
-Does not connect to a database, edit existing profiles, or display Wallet data.
+Does not connect to a database or display Wallet data. Existing profiles are
+preserved unless --update-db-password is explicitly selected.
 """
 import argparse
 import getpass
@@ -11,9 +12,14 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 
 from dotenv import dotenv_values
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
+
+
+def compose_literal(value):
+    return json.dumps(value, ensure_ascii=False).replace('$', '$$')
 
 
 def build_profile(root, wallet, username, db_password, wallet_password):
@@ -56,27 +62,70 @@ def build_profile(root, wallet, username, db_password, wallet_password):
 def write_profile(target, values):
     # Compose double-quoted literals: escape backslashes/quotes and interpolation.
     # Consume this file with Docker Compose, not dotenv_values for its secrets.
-    def quoted(value):
-        return json.dumps(value, ensure_ascii=False).replace('$', '$$')
     content = '# Private local Docker + Autonomous Database profile. Never commit.\n'
-    content += ''.join(f'{key}={quoted(value)}\n' for key, value in values.items())
+    content += ''.join(f'{key}={compose_literal(value)}\n' for key, value in values.items())
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as stream:
         stream.write(content)
 
 
+def update_database_password(target, password):
+    target = Path(target)
+    if target.is_symlink() or not target.is_file():
+        raise ValueError('An existing regular ADB profile is required.')
+    if not password or any(c in password for c in '\r\n\x00'):
+        raise ValueError('Password must be nonempty and contain no newline/NUL.')
+    original = target.read_bytes()
+    content = original.decode('utf-8')
+    matches = list(re.finditer(r'^DATABASE_URL=([^\r\n]+)', content, re.M))
+    if len(matches) != 1:
+        raise ValueError('Expected exactly one DATABASE_URL.')
+    try:
+        url = make_url(json.loads(matches[0][1]).replace('$$', '$'))
+    except Exception:
+        raise ValueError('Unexpected DATABASE_URL format; no changes made.') from None
+    if url.drivername != 'oracle+oracledb' or url.username != 'FUELFINDER_APP' or not url.host:
+        raise ValueError('Profile must target the FUELFINDER_APP Oracle account.')
+    replacement = 'DATABASE_URL=' + compose_literal(url.set(password=password).render_as_string(hide_password=False))
+    updated = (content[:matches[0].start()] + replacement + content[matches[0].end():]).encode('utf-8')
+    fd, filename = tempfile.mkstemp(prefix='.env.adb.local.', suffix='.tmp', dir=target.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(updated)
+        if target.read_bytes() != original:
+            raise ValueError('Profile changed concurrently; update cancelled.')
+        os.replace(filename, target)
+    finally:
+        Path(filename).unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--wallet-dir', type=Path, default=Path.home() / '.fuelfinder/wallets/FUELFINDER-19c')
+    parser.add_argument('--update-db-password', action='store_true', help='Update only the existing DATABASE_URL password.')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     target = root / '.env.adb.local'
-    if target.exists():
+    if target.exists() and not args.update_db_password:
         raise SystemExit('Existing .env.adb.local preserved; no passwords requested.')
+    if args.update_db_password and not target.is_file():
+        raise SystemExit('Create .env.adb.local before updating its password.')
     if subprocess.run(['git', 'check-ignore', '-q', '.env.adb.local'], cwd=root).returncode:
         raise SystemExit('Profile must be ignored by Git before writing.')
     if not sys.stdin.isatty():
         raise SystemExit('Run interactively in your own PowerShell; do not pipe passwords.')
+    if args.update_db_password:
+        password = getpass.getpass('New FUELFINDER_APP password (hidden, without surrounding quotes): ')
+        confirmation = getpass.getpass('Repeat the same password (hidden): ')
+        if password != confirmation:
+            raise SystemExit('Passwords do not match. Profile unchanged.')
+        try:
+            update_database_password(target, password)
+        except (ValueError, OSError):
+            raise SystemExit('Password update failed; credentials withheld. Profile was not replaced.') from None
+        print('Updated only the database password. Wallet and other settings unchanged.')
+        print('No database connection or table changes were performed.')
+        return
     db_password = getpass.getpass('FUELFINDER_APP database password (hidden): ')
     wallet_password = getpass.getpass('Wallet download password (hidden): ')
     try:

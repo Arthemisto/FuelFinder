@@ -73,6 +73,16 @@ Existing local profiles stay unchanged. The prepared profile targets a future
 separate stack on localhost ports 18000/18080 in local-adb-test mode; this is
 not a completed cloud deployment. Register its new callback before OAuth tests.
 
+After changing the FUELFINDER_APP password in Oracle, update only its local
+profile password without re-entering the Wallet password:
+
+```powershell
+.\backend\.venv\Scripts\python.exe tools\prepare_adb_local.py --update-db-password
+```
+
+The hidden prompts require matching entries, with no surrounding SQL quotes.
+The update is atomic, preserves all other settings, and does not connect to a DB.
+
 | Settings | Purpose |
 | --- | --- |
 | DATABASE_URL, ENVIRONMENT | Selected database/mode |

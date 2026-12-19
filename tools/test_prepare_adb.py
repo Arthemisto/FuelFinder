@@ -8,7 +8,7 @@ import unittest
 from dotenv import dotenv_values
 from sqlalchemy.engine import make_url
 
-from prepare_adb_local import build_profile, write_profile
+from prepare_adb_local import build_profile, update_database_password, write_profile
 
 
 class AdbProfileTests(unittest.TestCase):
@@ -50,6 +50,32 @@ class AdbProfileTests(unittest.TestCase):
             root = Path(directory)
             with self.assertRaises(ValueError):
                 build_profile(root, root / 'Wallet', 'FUELFINDER_APP', 'fixture', 'fixture')
+
+    def test_password_update_preserves_every_other_line_and_url_parts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / '.env.adb.local'
+            from sqlalchemy.engine import URL
+            old_url = URL.create('oracle+oracledb', username='FUELFINDER_APP', password='old-fixture', host='fixture_low')
+            write_profile(target, {'DATABASE_URL': old_url.render_as_string(hide_password=False),
+                                   'ORACLE_WALLET_PASSWORD': "fixture$'\\wallet", 'SESSION_SECRET': 'fixture-only'})
+            original = target.read_bytes().splitlines(keepends=True)
+            password = "new-fixture@:$'\\value"
+            update_database_password(target, password)
+            actual = target.read_bytes().splitlines(keepends=True)
+            self.assertEqual([x for x in original if not x.startswith(b'DATABASE_URL=')],
+                             [x for x in actual if not x.startswith(b'DATABASE_URL=')])
+            url = make_url(dotenv_values(target, interpolate=False)['DATABASE_URL'])
+            self.assertEqual(url.password, password)
+            self.assertEqual(url.set(password='same-fixture'), old_url.set(password='same-fixture'))
+
+    def test_invalid_update_leaves_profile_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / '.env.adb.local'
+            write_profile(target, {'DATABASE_URL': 'sqlite:///data/local.db'})
+            original = target.read_bytes()
+            with self.assertRaises(ValueError):
+                update_database_password(target, 'fixture-only')
+            self.assertEqual(target.read_bytes(), original)
 
 
 if __name__ == '__main__':
